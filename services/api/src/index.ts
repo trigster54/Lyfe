@@ -53,7 +53,22 @@ export function createApp(fetchFn: typeof fetch = (...a) => fetch(...a)) {
 
   app.use('*', async (c, next) => cors({ origin: c.env.APP_ORIGIN, allowHeaders: ['Authorization', 'Content-Type'] })(c, next));
 
-  app.get('/health', (c) => c.json({ ok: true }));
+  // Trim stray whitespace from pasted secrets before anything uses them.
+  app.use('*', async (c, next) => {
+    c.env.WHOOP_CLIENT_ID = (c.env.WHOOP_CLIENT_ID ?? '').trim();
+    c.env.WHOOP_CLIENT_SECRET = (c.env.WHOOP_CLIENT_SECRET ?? '').trim();
+    await next();
+  });
+
+  // Setup check. The client ID is public (it appears in the sign-in URL); the secret is only reported as set or not.
+  app.get('/health', (c) =>
+    c.json({
+      ok: true,
+      whoopClientId: c.env.WHOOP_CLIENT_ID ? `${c.env.WHOOP_CLIENT_ID.slice(0, 8)}… (${c.env.WHOOP_CLIENT_ID.length} chars)` : 'missing',
+      whoopClientSecret: c.env.WHOOP_CLIENT_SECRET ? 'set' : 'missing',
+      redirectUri: c.env.WHOOP_REDIRECT_URI,
+    }),
+  );
 
   // 1. Start WHOOP sign-in. The app passes a random `pair` id and later claims the
   // session with it. This works even when the sign-in finishes in a different

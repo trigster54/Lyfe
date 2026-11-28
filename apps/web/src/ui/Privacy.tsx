@@ -24,6 +24,13 @@ export function Privacy() {
         A small server run on Cloudflare holds your WHOOP access tokens so it can fetch your WHOOP data for the app, and keeps the ids of
         recent WHOOP update notifications for up to 14 days. It does not keep copies of your health records.
       </p>
+      <h2 className={h}>Food lookups</h2>
+      <p>
+        When you search for a food or scan a barcode, the search text or barcode is sent through Lyfe's server to Open Food Facts, a
+        public food database. Nothing that identifies you is sent with it, and what you eat is only stored, encrypted, on your device.
+      </p>
+      <p className="mt-2">The barcode scanner uses your camera on the device only; no images leave your phone.</p>
+
       <h2 className={h}>WHOOP</h2>
       <p>
         WHOOP data is read only; Lyfe never writes to your WHOOP account. You can disconnect at any time from the Health screen, and

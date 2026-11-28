@@ -9,6 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registered in src/pwa.ts
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Lyfe',

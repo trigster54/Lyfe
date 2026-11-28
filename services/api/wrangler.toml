@@ -2,13 +2,14 @@ name = "lyfe-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
-# Create with: npx wrangler kv namespace create LYFE_KV  (then paste the id here)
+# Created in the Cloudflare dashboard: Storage & Databases > Workers KV > LYFE_KV
 [[kv_namespaces]]
 binding = "LYFE_KV"
-id = "REPLACE_WITH_KV_ID"
+id = "e73d0c0fef914b4fa710ab237a3eeca5"
 
 [vars]
-APP_ORIGIN = "https://lyfe.pages.dev"
-WHOOP_REDIRECT_URI = "https://lyfe-api.YOUR-SUBDOMAIN.workers.dev/auth/whoop/callback"
+APP_ORIGIN = "https://lyfe.sam-ad1.workers.dev"
+WHOOP_REDIRECT_URI = "https://lyfe-api.sam-ad1.workers.dev/auth/whoop/callback"
 
-# Secrets (never commit): npx wrangler secret put WHOOP_CLIENT_ID / WHOOP_CLIENT_SECRET
+# Secrets (set in the dashboard under Settings > Variables and Secrets, never commit):
+#   WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET

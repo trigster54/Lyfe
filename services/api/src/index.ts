@@ -30,7 +30,13 @@ const K = {
   tokens: 'whoop:tokens',
   session: (hash: string) => `session:${hash}`,
   event: (id: string) => `event:${id}`,
+  pair: (id: string) => `pair:${id}`,
 };
+
+const page = (title: string, body: string) =>
+  `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>` +
+  `<body style="font-family:system-ui,sans-serif;background:#14161c;color:#eceae4;display:grid;place-items:center;min-height:90vh;text-align:center;padding:24px">` +
+  `<div><h1 style="font-size:22px">${title}</h1><p style="color:#9a9ead">${body}</p></div></body>`;
 
 async function sha256(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -49,19 +55,24 @@ export function createApp(fetchFn: typeof fetch = (...a) => fetch(...a)) {
 
   app.get('/health', (c) => c.json({ ok: true }));
 
-  // 1. Start WHOOP sign-in.
+  // 1. Start WHOOP sign-in. The app passes a random `pair` id and later claims the
+  // session with it. This works even when the sign-in finishes in a different
+  // browser context (an iPhone home-screen app hands OAuth off to Safari).
   app.get('/auth/whoop/start', async (c) => {
+    const pair = c.req.query('pair') ?? '';
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(pair)) return c.text('Missing or invalid pair id.', 400);
     const state = newState();
-    await c.env.LYFE_KV.put(K.state(state), '1', { expirationTtl: 600 });
+    await c.env.LYFE_KV.put(K.state(state), pair, { expirationTtl: 600 });
     return c.redirect(authorizeUrl(c.env.WHOOP_CLIENT_ID, c.env.WHOOP_REDIRECT_URI, state));
   });
 
   // 2. WHOOP redirects back here with a code.
   app.get('/auth/whoop/callback', async (c) => {
     const { code, state, error } = c.req.query();
-    if (error) return c.redirect(`${c.env.APP_ORIGIN}/health?whoop=denied`);
-    if (!code || !state || !(await c.env.LYFE_KV.get(K.state(state)))) return c.text('Invalid or expired sign-in. Please try again.', 400);
-    await c.env.LYFE_KV.delete(K.state(state));
+    if (error) return c.html(page('WHOOP was not connected', 'You can close this tab and try again from Lyfe.'));
+    const pair = state ? await c.env.LYFE_KV.get(K.state(state)) : null;
+    if (!code || !pair) return c.html(page('Sign-in expired', 'Please go back to Lyfe and tap Connect WHOOP again.'), 400);
+    await c.env.LYFE_KV.delete(K.state(state!));
 
     const tokens = await exchangeCode(
       code,
@@ -70,11 +81,22 @@ export function createApp(fetchFn: typeof fetch = (...a) => fetch(...a)) {
     );
     await c.env.LYFE_KV.put(K.tokens, JSON.stringify(tokens));
 
-    // A session token lets this device call the proxy. Only its hash is stored here;
-    // the app keeps the token itself inside its encrypted vault.
+    // A session token lets the app call the proxy. Only its hash is kept long-term;
+    // the plain token waits under the pair id (10 minutes) until the app claims it once.
     const session = randomToken();
     await c.env.LYFE_KV.put(K.session(await sha256(session)), '1');
-    return c.redirect(`${c.env.APP_ORIGIN}/health#whoop-session=${session}`);
+    await c.env.LYFE_KV.put(K.pair(pair), session, { expirationTtl: 600 });
+    return c.html(page('WHOOP connected', 'Go back to Lyfe. It will finish connecting by itself.'));
+  });
+
+  // 3. The app claims its session token, once.
+  app.post('/auth/whoop/claim', async (c) => {
+    const { pair } = await c.req.json<{ pair?: string }>().catch(() => ({ pair: undefined }));
+    if (!pair) return c.json({ error: 'missing pair' }, 400);
+    const session = await c.env.LYFE_KV.get(K.pair(pair));
+    if (!session) return c.json({ status: 'pending' }, 202);
+    await c.env.LYFE_KV.delete(K.pair(pair));
+    return c.json({ session });
   });
 
   // Everything below needs a session token.
@@ -96,7 +118,7 @@ export function createApp(fetchFn: typeof fetch = (...a) => fetch(...a)) {
     return t.accessToken;
   }
 
-  // 3. Read-only proxy, e.g. GET /whoop/v2/recovery?limit=7
+  // 4. Read-only proxy, e.g. GET /whoop/v2/recovery?limit=7
   app.get('/whoop/*', async (c) => {
     const url = new URL(c.req.url);
     const path = url.pathname.replace(/^\/whoop\//, '');
@@ -118,7 +140,7 @@ export function createApp(fetchFn: typeof fetch = (...a) => fetch(...a)) {
     return c.json({ events: events.filter(Boolean) });
   });
 
-  // 4. WHOOP webhooks (sleep/recovery/workout updated or deleted).
+  // 5. WHOOP webhooks (sleep/recovery/workout updated or deleted).
   app.post('/webhooks/whoop', async (c) => {
     const raw = await c.req.text();
     const ok = await verifyWebhook(

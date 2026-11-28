@@ -52,6 +52,11 @@ export function Settings() {
             </button>
           </div>
         </Card>
+        <p className="text-center text-xs text-ink-2">
+          <a href="/privacy" className="underline">
+            Privacy policy
+          </a>
+        </p>
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+import { Row } from '../../ui/List';
 import { Tabs } from '../../ui/Tabs';
 import { useRef, useState } from 'react';
 import { CalendarDays, GraduationCap, Plus, Trash2, Upload } from 'lucide-react';
@@ -619,36 +620,35 @@ function AcademicCard() {
   const classes = classesOn(st.slots, today);
   const now = new Date().toTimeString().slice(0, 5);
   const next = classes.find((s) => s.end > now);
-  const due = upcoming(st.assessments, today, 7);
+  const due = upcoming(st.assessments, today, 7)[0];
   return (
-    <Card title="Academic" tint="var(--study)">
-      <Link to="/academic" className="block space-y-1 text-sm">
-        {!st.slots.length ? (
-          <span className="text-ink-2">Add your modules and timetable in Study.</span>
-        ) : next ? (
-          <div className="flex items-center gap-2">
-            <CalendarDays className="size-4 text-study" />
-            <span>
-              {next.start <= now ? 'Now' : `Next at ${next.start}`}: <b>{courseOf(st, next.courseId)?.code ?? next.title}</b>{' '}
-              {next.type.toLowerCase()}
-              {next.room && <span className="text-ink-2"> · {next.room}</span>}
-            </span>
-          </div>
-        ) : (
-          <span className="text-ink-2">{classes.length ? 'Classes done for today.' : 'No classes today.'}</span>
-        )}
-        {due.slice(0, 2).map((a) => (
-          <div key={a.id} className="flex justify-between gap-2">
-            <span className="truncate">
-              <b>{courseOf(st, a.courseId)?.code}</b> {a.name}
-            </span>
-            <span className={`shrink-0 text-xs ${a.daysLeft <= 2 ? 'font-semibold text-danger' : 'text-ink-2'}`}>
-              {dueLabel(a.daysLeft)}
-            </span>
-          </div>
-        ))}
-      </Link>
-    </Card>
+    <>
+      <Row
+        to="/academic"
+        icon={CalendarDays}
+        tint="var(--study)"
+        title={
+          !st.slots.length
+            ? 'Add your timetable'
+            : next
+              ? `${courseOf(st, next.courseId)?.code ?? next.title} ${next.type.toLowerCase()}`
+              : classes.length
+                ? 'Classes done'
+                : 'No classes today'
+        }
+        detail={next ? `${next.start <= now ? 'Now' : next.start}${next.room ? ` · ${next.room}` : ''}` : undefined}
+      />
+      {due && (
+        <Row
+          to="/academic?tab=modules"
+          icon={GraduationCap}
+          tint="var(--study)"
+          title={`${courseOf(st, due.courseId)?.code ?? ''} ${due.name}`.trim()}
+          detail={dueLabel(due.daysLeft)}
+          alert={due.daysLeft <= 2}
+        />
+      )}
+    </>
   );
 }
 

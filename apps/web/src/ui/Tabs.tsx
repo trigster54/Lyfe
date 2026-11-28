@@ -11,7 +11,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className="mb-5 grid h-10 gap-1 rounded-full bg-surface p-1 text-[13px]"
+      className="mb-5 grid h-9 gap-0.5 rounded-[10px] bg-surface p-0.5 text-[13px]"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
       {tabs.map((t) => (
@@ -25,8 +25,8 @@ export function Tabs<T extends string>({
             onChange(t.id);
             window.scrollTo({ top: 0 });
           }}
-          className={`truncate rounded-full px-2 font-semibold tracking-wide transition-colors ${
-            value === t.id ? 'bg-ink text-bg' : 'text-ink-2 active:text-ink'
+          className={`truncate rounded-lg px-2 font-medium transition-colors duration-200 ${
+            value === t.id ? 'bg-surface-2 text-ink shadow-[0_1px_2px_rgba(0,0,0,0.4)]' : 'text-ink-2 active:text-ink'
           }`}
         >
           {t.label}

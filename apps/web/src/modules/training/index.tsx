@@ -1,7 +1,8 @@
+import { Row } from '../../ui/List';
 import { AskClaude } from '../../ui/AskClaude';
 import { trainingPrompt } from '../../lib/coach';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Dumbbell, Minus, Plus, Trophy } from 'lucide-react';
+import { Check, Dumbbell, Minus, Plus, Trophy, Waves } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { LyfeModule } from '../../core/modules';
 import { useVault } from '../../core/session';
@@ -356,8 +357,8 @@ function TrainingScreen() {
         <PageHeader title="Training" subtitle="Your club week and your coach" />
         <div className="space-y-4">
           <CoachCard recovery={recovery} />
-          <AskClaude label="Ask Claude to coach me" build={trainingPrompt} tint="var(--train)" />
           <ClubToday recovery={recovery} />
+          <AskClaude label="Ask Claude to coach me" build={trainingPrompt} tint="var(--train)" />
           <Card title="Gym strength (optional)" tint="var(--train)">
             <p className="text-sm text-ink-2">
               Add one or two gym sessions a week alongside the pool to build muscle while you lose fat. Lyfe will plan the weights and
@@ -386,8 +387,8 @@ function TrainingScreen() {
       <PageHeader title="Training" subtitle="Your club week and your coach" />
       <div className="space-y-4">
         <CoachCard recovery={recovery} />
-        <AskClaude label="Ask Claude to coach me" build={trainingPrompt} tint="var(--train)" />
         <ClubToday recovery={recovery} />
+        <AskClaude label="Ask Claude to coach me" build={trainingPrompt} tint="var(--train)" />
         <Card title={`Gym · ${doneToday ? 'done for today' : scheduled ? 'today' : 'not today'}`} tint="var(--train)">
           <div className="text-sm">
             <div className="font-semibold">{doneToday ? 'Nice work. Recover well.' : `${scheduled ? '' : 'Next: '}${day.name}`}</div>
@@ -459,47 +460,30 @@ function TrainingScreen() {
 }
 
 function TrainingCard() {
-  const { today, programme, template, finished, active, recovery } = useTraining();
+  const { today, programme, template, finished, active } = useTraining();
   const { club, logs } = useClub();
   if (programme === null || !club) return null;
-  const b = band(recovery);
   const todays = sessionsOn(club, today);
+  const next = todays.find((s) => !logs[`${today}:${s.id}`]);
   const gymToday = programme && template && isTrainingDay(programme, today) && !finished.some((s) => s.date === today);
   return (
-    <Card title="Training" tint="var(--train)">
-      <Link to="/training" className="block space-y-1 text-sm">
-        {active && <b>Gym workout in progress: {active.dayName}</b>}
-        {todays.length ? (
-          todays.map((s) => {
-            const l = logs[`${today}:${s.id}`];
-            return (
-              <div key={s.id} className="flex justify-between gap-2">
-                <span>
-                  <b>{s.name}</b> <span className="text-ink-2">{timeRange(s)}</span>
-                </span>
-                {l && (
-                  <span className="text-xs text-ink-2">
-                    {l.status === 'done' ? 'Done' : l.status === 'missed' ? 'Missed' : 'Cancelled'}
-                  </span>
-                )}
-              </div>
-            );
-          })
-        ) : (
-          <div>No club session today.</div>
-        )}
-        {gymToday && !active && (
-          <div>
-            Gym: <b>{nextDay(template!, finished).name}</b>
-          </div>
-        )}
-        {b && (
-          <div className="text-xs text-ink-2">
-            {COACH[b].title}: recovery {recovery}%
-          </div>
-        )}
-      </Link>
-    </Card>
+    <>
+      {active ? (
+        <Row to="/training" icon={Dumbbell} tint="var(--train)" title={active.dayName} detail="Workout in progress" value="Resume" />
+      ) : (
+        <Row
+          to="/training"
+          icon={Waves}
+          tint="var(--train)"
+          title={next ? next.name : todays.length ? 'Club sessions logged' : 'Rest day'}
+          detail={next ? timeRange(next) : todays.length ? 'Nice work today' : 'No club session today'}
+          value={next && todays.length > 1 ? `${todays.length} today` : undefined}
+        />
+      )}
+      {gymToday && !active && (
+        <Row to="/training" icon={Dumbbell} tint="var(--train)" title={nextDay(template!, finished).name} detail="Gym session planned" />
+      )}
+    </>
   );
 }
 

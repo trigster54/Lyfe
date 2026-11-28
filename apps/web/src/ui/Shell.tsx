@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Lock, Menu, Settings } from 'lucide-react';
 import { modules } from '../modules';
 import { useSession } from '../core/session';
@@ -18,6 +18,10 @@ export function Shell() {
     return () => window.removeEventListener('lyfe:remote-change', on);
   }, []);
   const primary = modules.filter((m) => m.primary);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <div className="flex min-h-full">
@@ -36,7 +40,7 @@ export function Shell() {
                 `flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${isActive ? 'bg-surface font-semibold text-ink' : 'text-ink-2 hover:bg-surface'}`
               }
             >
-              <m.icon className="size-4" style={{ color: m.tint }} />
+              <m.icon className="size-4" />
               {m.name}
             </NavLink>
           ))}
@@ -50,7 +54,7 @@ export function Shell() {
       </aside>
 
       <main className="pt-safe-6 min-w-0 flex-1 px-4 pb-28 md:px-10 md:pb-10">
-        <div className="mx-auto w-full max-w-3xl">
+        <div key={pathname} className="enter mx-auto w-full max-w-3xl">
           <Outlet key={rev} />
         </div>
       </main>
@@ -64,13 +68,12 @@ export function Shell() {
               to={pathFor(m.id)}
               end
               className={({ isActive }) =>
-                `relative flex h-14 flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wide uppercase ${isActive ? 'text-ink' : 'text-ink-2'}`
+                `relative flex h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${isActive ? 'text-ink' : 'text-ink-2/80'}`
               }
             >
               {({ isActive }) => (
                 <>
-                  {isActive && <span className="absolute top-0 h-0.5 w-8 rounded-full" style={{ background: m.tint }} />}
-                  <m.icon className="size-[22px]" strokeWidth={isActive ? 2.4 : 1.8} style={{ color: isActive ? m.tint : undefined }} />
+                  <m.icon className="size-[22px]" strokeWidth={isActive ? 2.2 : 1.6} />
                   {m.shortName}
                 </>
               )}
@@ -79,10 +82,10 @@ export function Shell() {
           <NavLink
             to="/more"
             className={({ isActive }) =>
-              `relative flex h-14 flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wide uppercase ${isActive ? 'text-ink' : 'text-ink-2'}`
+              `relative flex h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${isActive ? 'text-ink' : 'text-ink-2/80'}`
             }
           >
-            <Menu className="size-[22px]" strokeWidth={1.8} /> More
+            <Menu className="size-[22px]" strokeWidth={1.6} /> More
           </NavLink>
         </div>
       </nav>

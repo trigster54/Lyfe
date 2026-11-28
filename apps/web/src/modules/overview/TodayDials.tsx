@@ -18,10 +18,10 @@ function weekOf(today: string): string[] {
 
 function Stat({ to, title, sub, children }: { to: string; title: string; sub: string; children: React.ReactNode }) {
   return (
-    <Link to={to} className="flex flex-col items-center gap-1.5 rounded-3xl py-1 active:opacity-70">
+    <Link to={to} className="press flex flex-col items-center rounded-2xl py-1">
       {children}
-      <span className="label !text-ink">{title}</span>
-      <span className="-mt-1 text-[11px] text-ink-2">{sub}</span>
+      <span className="-mt-2 text-[13px] font-semibold">{title}</span>
+      <span className="text-[12px] text-ink-2">{sub}</span>
     </Link>
   );
 }
@@ -40,35 +40,35 @@ export function TodayDials() {
   const fuel = targets ? eaten.kcal / targets.kcal : null;
 
   return (
-    <section className="rounded-3xl bg-surface px-2 pt-5 pb-4 ring-1 ring-white/[0.04] md:col-span-2" aria-label="Today at a glance">
+    <section className="rounded-2xl bg-surface px-1 pt-4 pb-4" aria-label="Today at a glance">
       <div className="grid grid-cols-3">
         <Stat
           to="/health"
           title="Recovery"
-          sub={rec != null ? `${day?.sleepHours ?? '–'} h sleep` : state === 'connected' ? 'Waiting for WHOOP' : 'Connect WHOOP'}
+          sub={rec != null ? `${day?.sleepHours ?? '–'} h sleep` : state === 'connected' ? 'Not scored yet' : 'Connect WHOOP'}
         >
           <Dial
             pct={rec != null ? rec / 100 : null}
             colour={rec != null ? BAND[recoveryBand(rec)] : 'var(--line)'}
-            size={92}
+            size={96}
             label={`Recovery ${rec ?? 'unknown'}%`}
           >
-            <span className="num text-[22px] font-extrabold">{rec != null ? `${rec}%` : '–'}</span>
+            <span className="num text-[24px] font-bold">{rec != null ? `${rec}%` : '–'}</span>
           </Dial>
         </Stat>
         <Stat to="/nutrition" title="Fuel" sub={targets ? `of ${targets.kcal} kcal` : 'Set targets'}>
           <Dial
             pct={fuel}
             colour={fuel != null && fuel > 1.05 ? 'var(--danger)' : 'var(--food)'}
-            size={92}
+            size={96}
             label={`${Math.round(eaten.kcal)} kcal eaten`}
           >
-            <span className="num text-[22px] font-extrabold">{targets ? Math.round(eaten.kcal) : '–'}</span>
+            <span className="num text-[24px] font-bold">{targets ? Math.round(eaten.kcal) : '–'}</span>
           </Dial>
         </Stat>
-        <Stat to="/training" title="Training" sub="sessions this week">
-          <Dial pct={planned ? done / planned : null} colour="var(--train)" size={92} label={`${done} of ${planned} sessions this week`}>
-            <span className="num text-[22px] font-extrabold">
+        <Stat to="/training" title="Sessions" sub="this week">
+          <Dial pct={planned ? done / planned : null} colour="var(--train)" size={96} label={`${done} of ${planned} sessions this week`}>
+            <span className="num text-[24px] font-bold">
               {done}
               <span className="text-sm text-ink-2">/{planned}</span>
             </span>

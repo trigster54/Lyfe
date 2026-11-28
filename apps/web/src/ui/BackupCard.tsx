@@ -1,3 +1,5 @@
+import { ShieldCheck } from 'lucide-react';
+import { List, Row } from './List';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useSession } from '../core/session';
@@ -30,7 +32,9 @@ export function RestoreForm({ onCancel, warn }: { onCancel?: () => void; warn?: 
           try {
             const b = parseBackup(await f.text());
             setBackup(b);
-            setMsg(`Backup from ${new Date(b.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, ${b.records.length} items.`);
+            setMsg(
+              `Backup from ${new Date(b.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, ${b.records.length} items.`,
+            );
           } catch (err) {
             setMsg((err as Error).message || 'Could not read that file.');
           }
@@ -39,7 +43,13 @@ export function RestoreForm({ onCancel, warn }: { onCancel?: () => void; warn?: 
       {msg && <p className="text-ink-2">{msg}</p>}
       {backup && (
         <>
-          <input className={input} type="password" placeholder="Passcode used when the backup was made" value={code} onChange={(e) => setCode(e.target.value)} />
+          <input
+            className={input}
+            type="password"
+            placeholder="Passcode used when the backup was made"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
           {warn && <p className="text-xs text-danger">Restoring replaces everything on this device with the backup.</p>}
         </>
       )}
@@ -58,7 +68,7 @@ export function RestoreForm({ onCancel, warn }: { onCancel?: () => void; warn?: 
             setBusy(false);
             if (!ok) setMsg("That passcode doesn't open this backup.");
           }}
-          className="flex-[2] rounded-xl bg-ember py-2 font-semibold text-[#1b1d23] disabled:opacity-50"
+          className="press flex-[2] rounded-full bg-ink py-2 font-semibold text-bg disabled:opacity-50"
         >
           {busy ? 'Restoring…' : 'Restore'}
         </button>
@@ -81,7 +91,9 @@ export function BackupCard() {
         Your data lives only on this device. A backup is one encrypted file you can keep in iCloud Drive or OneDrive. It can only be opened
         with your passcode, and restores everything on a new phone or computer.
       </p>
-      <p className="mb-3 text-sm">{d == null ? 'No backup yet.' : d === 0 ? 'Last backup: today.' : `Last backup: ${d} day${d === 1 ? '' : 's'} ago.`}</p>
+      <p className="mb-3 text-sm">
+        {d == null ? 'No backup yet.' : d === 0 ? 'Last backup: today.' : `Last backup: ${d} day${d === 1 ? '' : 's'} ago.`}
+      </p>
       {restoring ? (
         <RestoreForm warn onCancel={() => setRestoring(false)} />
       ) : (
@@ -95,7 +107,7 @@ export function BackupCard() {
               setLast(Date.now());
               setMsg(r === 'shared' ? 'Backup saved.' : 'Backup downloaded. Keep it somewhere safe, like OneDrive.');
             }}
-            className="flex-[2] rounded-xl bg-ember py-2 font-semibold text-[#1b1d23]"
+            className="press flex-[2] rounded-full bg-ink py-2 font-semibold text-bg"
           >
             Back up now
           </button>
@@ -120,9 +132,14 @@ export function BackupNudge() {
   }, []);
   if (show === false) return null;
   return (
-    <Link to="/settings" className="block rounded-2xl border border-ember/40 bg-ember/10 p-4 text-sm">
-      <b>{show == null ? 'Back up your data' : `Last backup ${show} days ago`}</b>
-      <div className="text-ink-2">Everything is only on this device. Save an encrypted backup in Settings.</div>
-    </Link>
+    <List>
+      <Row
+        to="/settings"
+        icon={ShieldCheck}
+        tint="var(--ember)"
+        title={show == null ? 'Back up your data' : `Last backup ${show} days ago`}
+        detail="Save an encrypted copy in Settings"
+      />
+    </List>
   );
 }

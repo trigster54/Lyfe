@@ -1,9 +1,10 @@
+import { Row } from '../../ui/List';
 import { AskClaude } from '../../ui/AskClaude';
 import { nutritionPrompt } from '../../lib/coach';
 import { Dial } from '../../ui/Dial';
 import { Tabs } from '../../ui/Tabs';
 import { useCallback, useEffect, useState } from 'react';
-import { Apple, Plus, Trash2 } from 'lucide-react';
+import { Apple, Plus, Refrigerator, Trash2 } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
 import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
@@ -147,49 +148,49 @@ function LogView() {
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-food py-3 font-semibold text-[#1b1d23]"
+          className="press flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 font-semibold text-bg"
         >
           <Plus size={18} /> Add food
         </button>
         {targets && <AskClaude label="Ask Claude what to eat" build={nutritionPrompt} tint="var(--food)" />}
 
-        {MEALS.map((m) => {
-          const items = log.entries.filter((e) => e.meal === m.id);
-          const t = totals(items);
-          return (
-            <Card
-              key={m.id}
-              title={m.label}
-              action={items.length ? <span className="text-xs text-ink-2">{Math.round(t.kcal)} kcal</span> : undefined}
-            >
-              {items.length === 0 ? (
-                <p className="text-sm text-ink-2">Nothing logged.</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {items.map((e) => (
-                    <li key={e.id} className="flex items-center gap-3 py-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{e.name}</div>
-                        <div className="text-xs text-ink-2">
-                          {e.grams ? `${e.grams} g · ` : ''}
-                          {Math.round(e.kcal)} kcal · P {Math.round(e.protein)} · C {Math.round(e.carbs)} · F {Math.round(e.fat)}
+        <section className="overflow-hidden rounded-2xl bg-surface [&>*+*]:border-t [&>*+*]:border-white/[0.06]">
+          {MEALS.map((m) => {
+            const items = log.entries.filter((e) => e.meal === m.id);
+            const t = totals(items);
+            return (
+              <div key={m.id} className="px-4 py-3">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-[15px] font-semibold">{m.label}</h3>
+                  <span className="num text-[13px] text-ink-2">{items.length ? `${Math.round(t.kcal)} kcal` : '–'}</span>
+                </div>
+                {items.length > 0 && (
+                  <ul className="mt-1">
+                    {items.map((e) => (
+                      <li key={e.id} className="flex items-center gap-3 py-1.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm">{e.name}</div>
+                          <div className="num text-xs text-ink-2">
+                            {e.grams ? `${e.grams} g · ` : ''}
+                            {Math.round(e.kcal)} kcal · P {Math.round(e.protein)} · C {Math.round(e.carbs)} · F {Math.round(e.fat)}
+                          </div>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${e.name}`}
-                        onClick={async () => setLog(await removeEntry(vault, date, e.id))}
-                        className="rounded-lg p-2 text-ink-2 hover:text-danger"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          );
-        })}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${e.name}`}
+                          onClick={async () => setLog(await removeEntry(vault, date, e.id))}
+                          className="-mr-2 rounded-lg p-2 text-ink-2/60 hover:text-danger"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </section>
 
         <button type="button" onClick={() => setEditing(true)} className="w-full text-center text-sm text-ink-2 underline">
           Edit goal and profile ({GOAL_LABEL[profile.goal]})
@@ -239,36 +240,26 @@ function NutritionCard() {
   if (profile === null) return null;
   const soon = items ? expiringSoon(items, todayId()) : [];
   return (
-    <Card title="Nutrition" tint="var(--food)">
-      {!targets ? (
-        <p className="text-sm text-ink-2">Set up your profile in Food to get daily targets.</p>
-      ) : (
-        <div className="flex items-center gap-4">
-          <Ring value={eaten.kcal} max={targets.kcal} size={72} />
-          <div className="text-sm">
-            <div>
-              Protein <b>{Math.round(eaten.protein)}</b> / {targets.protein} g
-            </div>
-            <div>
-              Carbs <b>{Math.round(eaten.carbs)}</b> / {targets.carbs} g
-            </div>
-            <div>
-              Fat <b>{Math.round(eaten.fat)}</b> / {targets.fat} g
-            </div>
-          </div>
-        </div>
-      )}
+    <>
+      <Row
+        to="/nutrition"
+        icon={Apple}
+        tint="var(--food)"
+        title="Protein"
+        detail={targets ? `${Math.max(0, Math.round(targets.kcal - eaten.kcal))} kcal left today` : 'Set up your targets'}
+        value={targets ? `${Math.round(eaten.protein)}/${targets.protein} g` : undefined}
+      />
       {soon.length > 0 && (
-        <Link to="/nutrition?tab=pantry" className="mt-3 block rounded-xl bg-food/15 px-3 py-2 text-sm">
-          <b>Use up soon:</b>{' '}
-          {soon
-            .slice(0, 3)
-            .map((i) => i.name)
-            .join(', ')}
-          {soon.length > 3 && ` and ${soon.length - 3} more`}
-        </Link>
+        <Row
+          to="/nutrition?tab=pantry"
+          icon={Refrigerator}
+          tint="var(--food)"
+          title="Use up soon"
+          detail={soon.map((i) => i.name).join(', ')}
+          value={soon.length}
+        />
       )}
-    </Card>
+    </>
   );
 }
 

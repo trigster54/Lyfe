@@ -116,17 +116,19 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
               <>
                 <form onSubmit={search} className="mb-2 flex gap-2">
                   <input className={input} placeholder="e.g. Greek yogurt" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-                  <button className="rounded-xl bg-food px-3 text-[#1b1d23]" aria-label="Search">
+                  <button className="press rounded-full bg-ink px-3 text-bg" aria-label="Search">
                     <Search className="size-4" />
                   </button>
                 </form>
                 {status && <p className="py-2 text-sm text-ink-2">{status}</p>}
-                {results ? list(results) : recent.length > 0 && (
-                  <>
-                    <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-2">Recent</h3>
-                    {list(recent)}
-                  </>
-                )}
+                {results
+                  ? list(results)
+                  : recent.length > 0 && (
+                      <>
+                        <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-2">Recent</h3>
+                        {list(recent)}
+                      </>
+                    )}
               </>
             )}
 
@@ -156,7 +158,9 @@ function Portion({ food, meal, onBack, onAdd }: { food: Food; meal: Meal; onBack
     <div className="space-y-3">
       <div>
         <div className="font-semibold">{food.name}</div>
-        <div className="text-xs text-ink-2">{[food.brand, food.servingLabel && `serving ${food.servingLabel}`].filter(Boolean).join(' · ')}</div>
+        <div className="text-xs text-ink-2">
+          {[food.brand, food.servingLabel && `serving ${food.servingLabel}`].filter(Boolean).join(' · ')}
+        </div>
       </div>
       <label className="block text-sm">
         Amount (g or ml)
@@ -165,7 +169,11 @@ function Portion({ food, meal, onBack, onAdd }: { food: Food; meal: Meal; onBack
       {food.servingG && (
         <div className="flex gap-1.5">
           {[0.5, 1, 2].map((n) => (
-            <button key={n} onClick={() => setGrams(String(Math.round(food.servingG! * n)))} className="rounded-full border border-line px-3 py-1 text-xs">
+            <button
+              key={n}
+              onClick={() => setGrams(String(Math.round(food.servingG! * n)))}
+              className="rounded-full border border-line px-3 py-1 text-xs"
+            >
               {n} serving{n === 1 ? '' : 's'}
             </button>
           ))}
@@ -193,7 +201,7 @@ function Portion({ food, meal, onBack, onAdd }: { food: Food; meal: Meal; onBack
         <button
           disabled={g <= 0}
           onClick={() => onAdd({ id: newId(), name: food.name, brand: food.brand, grams: g, meal, at: Date.now(), ...p }, food)}
-          className="flex-[2] rounded-xl bg-food py-2.5 font-semibold text-[#1b1d23] disabled:opacity-50"
+          className="press flex-[2] rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50"
         >
           Add
         </button>
@@ -211,7 +219,16 @@ function QuickAdd({ meal, onAdd, note }: { meal: Meal; onAdd: (e: Entry) => void
       className="space-y-2"
       onSubmit={(e) => {
         e.preventDefault();
-        onAdd({ id: newId(), name: f.name.trim() || 'Quick add', meal, at: Date.now(), kcal: n(f.kcal), protein: n(f.protein), carbs: n(f.carbs), fat: n(f.fat) });
+        onAdd({
+          id: newId(),
+          name: f.name.trim() || 'Quick add',
+          meal,
+          at: Date.now(),
+          kcal: n(f.kcal),
+          protein: n(f.protein),
+          carbs: n(f.carbs),
+          fat: n(f.fat),
+        });
       }}
     >
       {note && <p className="text-sm text-ink-2">{note}</p>}
@@ -222,7 +239,7 @@ function QuickAdd({ meal, onAdd, note }: { meal: Meal; onAdd: (e: Entry) => void
         <input className={input} inputMode="decimal" placeholder="Carbs g" value={f.carbs} onChange={set('carbs')} />
         <input className={input} inputMode="decimal" placeholder="Fat g" value={f.fat} onChange={set('fat')} />
       </div>
-      <button disabled={!n(f.kcal)} className="w-full rounded-xl bg-food py-2.5 font-semibold text-[#1b1d23] disabled:opacity-50">
+      <button disabled={!n(f.kcal)} className="press w-full rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50">
         Add
       </button>
     </form>

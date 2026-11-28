@@ -154,7 +154,7 @@ export function WhoopPanel() {
             : 'Connect WHOOP to see recovery, sleep, strain and HRV here.'}
         </p>
         {error && <p className="mb-3 text-sm text-danger">{error}</p>}
-        <button onClick={connect} className="w-full rounded-xl bg-health py-2.5 font-semibold text-[#1b1d23]">
+        <button onClick={connect} className="press w-full rounded-full bg-ink py-2.5 font-semibold text-bg">
           {state === 'connecting' ? 'Open WHOOP sign-in again' : 'Connect WHOOP'}
         </button>
       </Card>

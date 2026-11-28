@@ -27,7 +27,8 @@ function Questionnaire({ onDone, onCancel }: { onDone: (answers: number[]) => vo
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-2">
-        Thinking about a stressful experience, how much were you bothered by each of these <b>in the past week</b>? Take breaks if you need to.
+        Thinking about a stressful experience, how much were you bothered by each of these <b>in the past week</b>? Take breaks if you need
+        to.
       </p>
       <ol className="space-y-4">
         {PCL5_ITEMS.map((q, i) => (
@@ -60,7 +61,7 @@ function Questionnaire({ onDone, onCancel }: { onDone: (answers: number[]) => vo
           type="button"
           disabled={!complete}
           onClick={() => onDone(answers as number[])}
-          className="flex-[2] rounded-xl bg-health py-2.5 font-semibold text-[#1b1d23] disabled:opacity-50"
+          className="press flex-[2] rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50"
         >
           {complete ? 'See my score' : `${answers.filter((a) => a == null).length} left`}
         </button>
@@ -115,7 +116,9 @@ export function Pcl5Card() {
         <div className="space-y-2 text-sm">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold">{last.total}</span>
-            <span className="text-ink-2">/ 80 on {new Date(last.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+            <span className="text-ink-2">
+              / 80 on {new Date(last.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+            </span>
           </div>
           <p>{describePcl5(last.total, results[1]?.total)}</p>
           {clusters && (
@@ -137,11 +140,13 @@ export function Pcl5Card() {
           A 20-question check, once a week, that shows whether symptoms are easing over time. It takes about five minutes.
         </p>
       )}
-      <p className="mt-3 text-xs text-ink-2">A self-check to track change, not a diagnosis. Your GP or therapist can help make sense of it.</p>
+      <p className="mt-3 text-xs text-ink-2">
+        A self-check to track change, not a diagnosis. Your GP or therapist can help make sense of it.
+      </p>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`mt-3 w-full rounded-xl py-2.5 font-semibold ${due ? 'bg-health text-[#1b1d23]' : 'border border-line'}`}
+        className={`press mt-3 w-full rounded-full py-2.5 font-semibold ${due ? 'bg-ink text-bg' : 'border border-line'}`}
       >
         {due ? (last ? 'Do this week’s check' : 'Start first check') : 'Do it again anyway'}
       </button>

@@ -65,7 +65,7 @@ function ItemSheet({ initial, onSave, onClose }: { initial?: PantryItem; onSave:
   }, []);
 
   return (
-    <div className="to-screen-bottom fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
       <div
         role="dialog"
         aria-label={initial ? 'Edit item' : 'Add to pantry'}

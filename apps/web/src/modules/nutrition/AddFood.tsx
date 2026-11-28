@@ -68,7 +68,7 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
   );
 
   return (
-    <div className="to-screen-bottom fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
       <div
         className="pb-safe max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-surface p-4 md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}

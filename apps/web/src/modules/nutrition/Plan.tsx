@@ -63,7 +63,7 @@ function Picker({
 }) {
   const ranked = ideas(recipes, pantry, today);
   return (
-    <div className="to-screen-bottom fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
       <div
         role="dialog"
         aria-label={title}

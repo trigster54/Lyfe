@@ -6,8 +6,10 @@ import '@fontsource/barlow/latin-600.css';
 import '@fontsource/barlow/latin-700.css';
 import './index.css';
 import { registerPwa } from './pwa';
+import { fixIosBottomGap } from './lib/viewport';
 
 registerPwa();
+fixIosBottomGap();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -146,6 +146,10 @@ body::before {
 .pt-safe-4 {
   padding-top: calc(env(safe-area-inset-top) + 1rem);
 }
+ /* Pinned to the physical bottom of the screen, even when iOS lays the page out short (see lib/viewport.ts). */
+.to-screen-bottom {
+  bottom: calc(-1 * var(--ios-gap, 0px)) !important;
+}
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }

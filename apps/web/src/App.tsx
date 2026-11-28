@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { SessionProvider, useSession } from './core/session';
 import { modules } from './modules';
 import { LockScreen } from './ui/LockScreen';
+import { Help } from './ui/Help';
 import { Privacy } from './ui/Privacy';
 import { More } from './ui/More';
 import { Settings } from './ui/Settings';
@@ -9,7 +10,9 @@ import { Shell, pathFor } from './ui/Shell';
 
 function Gate() {
   const { status } = useSession();
-  if (useLocation().pathname === '/privacy') return <Privacy />;
+  const path = useLocation().pathname;
+  if (path === '/privacy') return <Privacy />;
+  if (path === '/help') return <Help />;
   if (status === 'loading') return null;
   if (status !== 'unlocked') return <LockScreen />;
   return (

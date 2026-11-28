@@ -74,6 +74,9 @@ export function LockScreen() {
         >
           {busy ? 'Working…' : isNew ? 'Create passcode' : 'Unlock'}
         </button>
+        <a href="/help" className="block pt-2 text-sm text-health underline">
+          Need support right now?
+        </a>
       </form>
     </main>
   );

@@ -5,7 +5,10 @@ import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
 import { Card, ComingSoon, PageHeader } from '../../ui/Card';
 import { getCache, type WhoopDay } from '../health/whoop';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AddFood } from './AddFood';
+import { PantryTab, usePantry } from './Pantry';
+import { expiringSoon } from './pantry';
 import { ProfileForm } from './ProfileForm';
 import { MEALS, addEntry, getDay, getProfile, mealForNow, removeEntry, totals, type DayLog } from './store';
 import { computeTargets, suggestions, type Profile, type Targets, type Totals } from './targets';
@@ -112,7 +115,7 @@ function TargetsCard({ targets, eaten, tips }: { targets: Targets; eaten: Totals
   );
 }
 
-function NutritionScreen() {
+function LogView() {
   const { vault, date, profile, setProfile, log, setLog, days, targets, eaten } = useNutrition();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -122,7 +125,6 @@ function NutritionScreen() {
   if (!profile || editing)
     return (
       <>
-        <PageHeader title="Nutrition" subtitle={profile ? 'Edit your profile' : 'A few details to set your daily targets'} />
         <ProfileForm
           initial={profile}
           onSaved={(p) => {
@@ -138,7 +140,6 @@ function NutritionScreen() {
 
   return (
     <>
-      <PageHeader title="Nutrition" subtitle="Fuel that matches your day" />
       <div className="space-y-4">
         {targets && <TargetsCard targets={targets} eaten={eaten} tips={tips} />}
 
@@ -191,7 +192,6 @@ function NutritionScreen() {
         <ComingSoon
           phase={2}
           features={[
-            'Pantry with best-before dates and use-it-up reminders',
             'Meal plans that use what expires soonest, plus a shopping list',
           ]}
         />
@@ -211,9 +211,40 @@ function NutritionScreen() {
   );
 }
 
+const TABS = [
+  { id: 'log', label: 'Food log' },
+  { id: 'pantry', label: 'Pantry' },
+] as const;
+
+function NutritionScreen() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'pantry' ? 'pantry' : 'log';
+  return (
+    <>
+      <PageHeader title="Nutrition" subtitle="Fuel that matches your day" />
+      <div role="tablist" className="mb-4 grid grid-cols-2 rounded-xl bg-surface-2 p-1 text-sm">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setParams(t.id === 'log' ? {} : { tab: t.id }, { replace: true })}
+            className={`rounded-lg py-1.5 ${tab === t.id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'log' ? <LogView /> : <PantryTab />}
+    </>
+  );
+}
+
 function NutritionCard() {
   const { profile, targets, eaten } = useNutrition();
+  const { items } = usePantry();
   if (profile === null) return null;
+  const soon = items ? expiringSoon(items, todayId()) : [];
   return (
     <Card title="Nutrition" tint="var(--food)">
       {!targets ? (
@@ -233,6 +264,12 @@ function NutritionCard() {
             </div>
           </div>
         </div>
+      )}
+      {soon.length > 0 && (
+        <Link to="/nutrition?tab=pantry" className="mt-3 block rounded-xl bg-food/15 px-3 py-2 text-sm">
+          <b>Use up soon:</b> {soon.slice(0, 3).map((i) => i.name).join(', ')}
+          {soon.length > 3 && ` and ${soon.length - 3} more`}
+        </Link>
       )}
     </Card>
   );

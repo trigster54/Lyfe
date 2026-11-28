@@ -44,11 +44,18 @@ export async function trainingPrompt(v: Vault): Promise<string> {
   const logLines = week.flatMap((d) =>
     sessionsOn(sched, d).map((s) => {
       const l = logs.find((r) => r.id === `${d}:${s.id}`)?.value;
-      const what = l
-        ? l.status === 'done'
-          ? `done${l.rpe ? `, RPE ${l.rpe}` : ''}${l.minutes ? `, ${l.minutes} min` : ''}`
-          : l.status
-        : 'not logged';
+      const what = !l
+        ? 'not logged'
+        : l.status !== 'done'
+          ? l.status
+          : [
+              'done',
+              l.whoop ? `WHOOP strain ${l.whoop.strain}, ${l.whoop.minutes} min${l.whoop.avgHr ? `, avg HR ${l.whoop.avgHr}` : ''}` : '',
+              l.rpe ? `my RPE ${l.rpe}` : '',
+              !l.whoop && l.minutes ? `${l.minutes} min` : '',
+            ]
+              .filter(Boolean)
+              .join(', ');
       return `- ${DAY(d)} ${s.start} ${s.name}: ${what}${l?.note ? ` (${l.note})` : ''}`;
     }),
   );

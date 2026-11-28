@@ -1,0 +1,14 @@
+name = "lyfe-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Create with: npx wrangler kv namespace create LYFE_KV  (then paste the id here)
+[[kv_namespaces]]
+binding = "LYFE_KV"
+id = "REPLACE_WITH_KV_ID"
+
+[vars]
+APP_ORIGIN = "https://lyfe.pages.dev"
+WHOOP_REDIRECT_URI = "https://lyfe-api.YOUR-SUBDOMAIN.workers.dev/auth/whoop/callback"
+
+# Secrets (never commit): npx wrangler secret put WHOOP_CLIENT_ID / WHOOP_CLIENT_SECRET

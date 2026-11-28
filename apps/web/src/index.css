@@ -135,7 +135,7 @@ body::before {
   animation: sheet 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .pb-safe-4 {
-  padding-bottom: calc(var(--safe-bottom) + 1rem);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
 }
 .pt-safe {
   padding-top: env(safe-area-inset-top);
@@ -146,16 +146,15 @@ body::before {
 .pt-safe-4 {
   padding-top: calc(env(safe-area-inset-top) + 1rem);
 }
- :root {
-  /* iOS home-screen apps can lay the page out short of the screen bottom (see lib/viewport.ts). When that
-     happens the page already ends above the home indicator, so the bottom safe-area padding isn't needed. */
-  --safe-bottom: max(0px, calc(env(safe-area-inset-bottom) - var(--ios-gap, 0px)));
-}
+ /* iOS home-screen apps with a translucent status bar size the page as if the status bar weren't there
+   until the page is tall enough to scroll, so on short pages the fixed tab bar sits about one status bar
+   too high. Making the document always at least that much taller keeps every page on the full screen. */
 html {
   background: var(--bg);
+  min-height: calc(100% + env(safe-area-inset-top));
 }
 .pb-safe {
-  padding-bottom: var(--safe-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* Form labels sit quietly above their fields. */

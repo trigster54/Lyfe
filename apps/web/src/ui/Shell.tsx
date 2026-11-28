@@ -74,7 +74,7 @@ export function Shell() {
       </main>
 
       {/* Phone bottom bar: one floating bar; the highlight slides to the current tab. */}
-      <div className="pb-safe pointer-events-none fixed inset-x-0 bottom-0 z-20 md:hidden">
+      <div className="pb-safe to-screen-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 md:hidden">
         <nav className="pointer-events-auto relative mx-4 mb-2 grid h-[60px] grid-cols-5 rounded-[22px] border border-white/[0.08] bg-[#161b20]/85 p-1.5 shadow-[0_10px_30px_rgb(0_0_0/0.45)] backdrop-blur-xl">
           {active >= 0 && (
             <span
@@ -110,7 +110,7 @@ export function Shell() {
 /** Bottom sheet with the free coaching shortcuts. Each opens a prefilled Claude chat after you check it. */
 function CoachSheet({ onClose }: { onClose(): void }) {
   return (
-    <div className="fixed inset-0 z-30" role="dialog" aria-label="Ask Claude">
+    <div className="to-screen-bottom fixed inset-0 z-30" role="dialog" aria-label="Ask Claude">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/50" />
       <div className="sheet pb-safe-4 absolute inset-x-0 bottom-0 mx-auto max-h-[85vh] max-w-lg overflow-y-auto rounded-t-3xl border-t border-white/10 bg-[#1b2126] px-4 pt-3">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />

@@ -18,7 +18,7 @@ import { ShoppingTab } from './Shopping';
 import { expiringSoon } from './pantry';
 import { ProfileForm } from './ProfileForm';
 import { MEALS, addEntry, getDay, getProfile, mealForNow, removeEntry, totals, type DayLog } from './store';
-import { computeTargets, suggestions, type Profile, type Targets, type Totals } from './targets';
+import { balance, computeTargets, suggestions, type Profile, type Targets, type Totals } from './targets';
 
 const GOAL_LABEL = {
   cut: 'losing fat',
@@ -87,9 +87,67 @@ function MacroBar({ label, value, max }: { label: string; value: number; max: nu
   );
 }
 
+const fmt = (n: number) => Math.round(n).toLocaleString('en-GB');
+
+/** Eaten against what WHOOP says you burn, so a cut or recomp stays an actual deficit. */
+function BalanceCard({ targets, eaten }: { targets: Targets; eaten: Totals }) {
+  const b = balance(targets, eaten);
+  const left = targets.kcal - eaten.kcal;
+  const status = {
+    deficit: { colour: 'var(--health)', text: `In a deficit. Eating to target keeps you ${fmt(b.planned)} kcal under your burn.` },
+    'on-track': { colour: 'var(--food)', text: `Past your target, but still ${fmt(-b.endOfDay)} kcal under your burn.` },
+    surplus: { colour: 'var(--danger)', text: `${fmt(b.endOfDay)} kcal over your burn today, so no deficit.` },
+  }[b.state];
+  const max = Math.max(targets.projected, eaten.kcal) || 1;
+  return (
+    <Card title="Calorie deficit">
+      <div className="display num text-[34px] leading-none font-semibold">
+        {fmt(Math.abs(left))}
+        <span className="ml-1.5 text-[15px] font-medium text-ink-2">kcal {left >= 0 ? 'left' : 'over target'}</span>
+      </div>
+      <p className="mt-2 flex gap-2 text-[13px]">
+        <span className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ background: status.colour }} />
+        {status.text}
+      </p>
+      <div className="relative mt-4 h-2.5 rounded-full bg-white/10" aria-hidden>
+        <div
+          className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
+          style={{ width: `${(Math.min(eaten.kcal, max) / max) * 100}%`, background: status.colour }}
+        />
+        <div className="absolute -inset-y-1 w-0.5 rounded bg-ink" style={{ left: `${(targets.kcal / max) * 100}%` }} />
+      </div>
+      <div className="mt-1.5 flex justify-between text-[11px] text-ink-2">
+        <span>0</span>
+        <span>Burn {fmt(targets.projected)}</span>
+      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
+        <div>
+          <dt className="text-ink-2">Eaten</dt>
+          <dd className="num text-[16px] font-semibold">{fmt(eaten.kcal)}</dd>
+        </div>
+        <div>
+          <dt className="text-ink-2">Target</dt>
+          <dd className="num text-[16px] font-semibold">{fmt(targets.kcal)}</dd>
+        </div>
+        <div>
+          <dt className="text-ink-2">{targets.burnedSoFar != null ? 'Burned so far' : 'Expected burn'}</dt>
+          <dd className="num text-[16px] font-semibold">{fmt(targets.burnedSoFar ?? targets.projected)}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-xs text-ink-2">
+        {targets.basis !== 'whoop'
+          ? 'Burn is estimated from your profile. Wear WHOOP for 3 days to use your real burn.'
+          : targets.burnedSoFar != null && targets.projected > targets.burn
+            ? `Busy day: WHOOP has ${fmt(targets.burnedSoFar)} kcal burned already, so you're expected to reach about ${fmt(targets.projected)} by bedtime (your average is ${fmt(targets.burn)}). Your target went up to match.`
+            : `Your burn is your WHOOP average of ${fmt(targets.burn)} kcal over ${targets.days} days. It goes up automatically on days you burn more.`}
+      </p>
+    </Card>
+  );
+}
+
 function TargetsCard({ targets, eaten, tips }: { targets: Targets; eaten: Totals; tips: string[] }) {
   return (
-    <Card title="Today" tint="var(--food)">
+    <Card title="Macros" tint="var(--food)">
       <div className="flex items-center gap-4">
         <Ring value={eaten.kcal} max={targets.kcal} />
         <div className="flex-1 space-y-2.5">
@@ -98,11 +156,6 @@ function TargetsCard({ targets, eaten, tips }: { targets: Targets; eaten: Totals
           <MacroBar label="Fat" value={eaten.fat} max={targets.fat} />
         </div>
       </div>
-      <p className="mt-3 text-xs text-ink-2">
-        {targets.basis === 'whoop'
-          ? `Based on your WHOOP average burn of ${targets.burn} kcal over ${targets.days} days.`
-          : `Estimated burn of ${targets.burn} kcal from your profile. Wear WHOOP for 3 days to personalise it.`}
-      </p>
       {tips.length > 0 && (
         <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
           {tips.map((t) => (
@@ -143,6 +196,7 @@ function LogView() {
   return (
     <>
       <div className="space-y-4">
+        {targets && <BalanceCard targets={targets} eaten={eaten} />}
         {targets && <TargetsCard targets={targets} eaten={eaten} tips={tips} />}
 
         <button
@@ -170,8 +224,13 @@ function LogView() {
                       <li key={e.id} className="flex items-center gap-3 py-1.5">
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm">{e.name}</div>
+                          {e.items && (
+                            <div className="truncate text-xs text-ink-2">
+                              {e.items.map((i) => `${i.grams} g ${(i.name.split(',')[0] ?? i.name).toLowerCase()}`).join(' · ')}
+                            </div>
+                          )}
                           <div className="num text-xs text-ink-2">
-                            {e.grams ? `${e.grams} g · ` : ''}
+                            {e.grams && !e.items ? `${e.grams} g · ` : ''}
                             {Math.round(e.kcal)} kcal · P {Math.round(e.protein)} · C {Math.round(e.carbs)} · F {Math.round(e.fat)}
                           </div>
                         </div>

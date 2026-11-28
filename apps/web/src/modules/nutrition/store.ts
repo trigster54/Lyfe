@@ -31,6 +31,8 @@ export interface Entry extends Totals {
   grams?: number;
   meal: Meal;
   at: number;
+  /** Ingredients, for meals typed in line by line. */
+  items?: { name: string; grams: number; kcal: number }[];
 }
 
 export interface DayLog {

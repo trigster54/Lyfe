@@ -3,7 +3,7 @@
 /* Lyfe design tokens. Dark slate with a soft top-down gradient, raised translucent
    panels, white numbers, and colour reserved for data. */
 :root {
-  --bg: #12161a;
+  --bg: #0f1316;
   --surface: #232a31;
   --surface-2: #2e363e;
   --line: #3a434c;
@@ -117,7 +117,11 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, #2b3339 0%, #1a2025 40%, #12161a 100%);
+  /* A soft glow at the top that takes on today's recovery colour on Home, slate elsewhere. */
+  background:
+    radial-gradient(120% 55% at 50% -10%, color-mix(in srgb, var(--aura, #4a5866) 30%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, #161c21 0%, #0f1316 60%, #0d1013 100%);
+  transition: background 600ms ease;
 }
 @keyframes sheet {
   from {

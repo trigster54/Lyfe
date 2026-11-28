@@ -4,7 +4,7 @@ export function Card({ title, children, action }: { title: string; tint?: string
   return (
     <section className="panel p-4">
       <header className="mb-3 flex min-h-5 items-center justify-between gap-2">
-        <h2 className="caps text-ink">{title}</h2>
+        <h2 className="text-[15px] font-semibold">{title}</h2>
         {action}
       </header>
       {children}

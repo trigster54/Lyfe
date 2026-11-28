@@ -130,7 +130,7 @@ export async function nutritionPrompt(v: Vault): Promise<string> {
       ? `Goal: ${GOAL[profile.goal]}. ${profile.age} y, ${profile.sex}, ${profile.heightCm} cm, ${profile.weightKg} kg.${profile.notes ? ` Dietary notes: ${profile.notes}.` : ''}`
       : 'No profile set yet.',
     t
-      ? `Today's targets: ${t.kcal} kcal, ${t.protein} g protein, ${t.carbs} g carbs, ${t.fat} g fat (burn ${t.burn} kcal, from ${t.basis === 'whoop' ? 'WHOOP' : 'an estimate'}).`
+      ? `Today's targets: ${t.kcal} kcal, ${t.protein} g protein, ${t.carbs} g carbs, ${t.fat} g fat (expected burn today ${t.projected} kcal from ${t.basis === 'whoop' ? 'WHOOP' : 'an estimate'}${t.burnedSoFar != null ? `, ${t.burnedSoFar} kcal burned so far` : ''}). I want to stay in a calorie deficit.`
       : '',
     `Eaten so far today: ${r(eaten.kcal)} kcal, ${r(eaten.protein)} g protein, ${r(eaten.carbs)} g carbs, ${r(eaten.fat)} g fat.`,
     ...(day.entries.length ? ['Foods so far: ' + day.entries.map((e) => e.name).join(', ') + '.'] : []),

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Apple, HeartPulse, Plus, Sparkles, Sun, UserRound, Waves, X } from 'lucide-react';
+import { Apple, ChevronRight, HeartPulse, Plus, Sparkles, Sun, UserRound, Waves, X } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
 import { dailyPrompt } from '../../lib/coach';
 import { AskClaude } from '../../ui/AskClaude';
@@ -15,20 +15,24 @@ const QUICK = [
   { to: '/training', icon: Waves, colour: 'var(--train)', label: 'Log a session' },
 ];
 
+function greeting(h = new Date().getHours()) {
+  return h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
 function MyDay() {
   const [open, setOpen] = useState(false);
   return (
     <section className="space-y-3">
       <header className="flex items-center justify-between">
-        <h2 className="display text-[24px] font-semibold">My Day</h2>
+        <h2 className="text-[20px] font-semibold">Your day</h2>
         <button
           type="button"
           aria-label={open ? 'Close quick actions' : 'Quick actions'}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="press grid size-9 place-items-center rounded-[10px] bg-ink text-bg"
+          className="press flex h-8 items-center gap-1 rounded-full border border-white/15 px-3 text-[13px] font-semibold"
         >
-          {open ? <X className="size-5" strokeWidth={2.5} /> : <Plus className="size-5" strokeWidth={2.5} />}
+          {open ? <X className="size-4" /> : <Plus className="size-4" />} Log
         </button>
       </header>
       {open && (
@@ -45,17 +49,15 @@ function MyDay() {
         label="Daily outlook"
         build={dailyPrompt}
         trigger={(go) => (
-          <button
-            type="button"
-            onClick={go}
-            className="press relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-4 py-4 text-left"
-            style={{ background: 'linear-gradient(100deg, #6b5a48 0%, #4a4a48 45%, #2f383f 100%)' }}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="display block text-[19px] font-semibold">Daily outlook</span>
-              <span className="block text-[13px] text-white/70">Ask Claude how to play today</span>
+          <button type="button" onClick={go} className="panel press flex w-full items-center gap-3 p-4 text-left">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ember/15 text-ember">
+              <Sparkles className="size-[18px]" />
             </span>
-            <Sparkles className="size-6 shrink-0 text-white/80" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">Plan today with Claude</span>
+              <span className="block text-[13px] text-ink-2">Your recovery, sessions and food, ready to send</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-ink-2" />
           </button>
         )}
       />
@@ -70,27 +72,34 @@ function OverviewScreen() {
   const now = new Date();
   return (
     <>
-      <header className="mb-6 grid grid-cols-[1fr_auto_1fr] items-center">
-        <div className="flex items-center gap-2">
-          <Link to="/settings" aria-label="Settings" className="press grid size-9 place-items-center rounded-full bg-white/10">
+      <header className="mb-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-ink-2">
+            {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
+          <h1 className="display text-[30px] leading-tight font-semibold">{greeting()}</h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pt-1">
+          <StreakChip n={days} />
+          <button
+            type="button"
+            aria-label="Ask Claude"
+            onClick={() => window.dispatchEvent(new Event('lyfe:coach'))}
+            className="press grid size-9 place-items-center rounded-full bg-white/[0.08] text-ember"
+          >
+            <Sparkles className="size-[18px]" />
+          </button>
+          <Link to="/settings" aria-label="Settings" className="press grid size-9 place-items-center rounded-full bg-white/[0.08]">
             <UserRound className="size-[18px]" />
           </Link>
-          <StreakChip n={days} />
         </div>
-        <div
-          className="flex h-9 items-center rounded-full bg-white/8 px-4"
-          title={now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
-        >
-          <span className="caps num text-ink">{now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-        </div>
-        <span className="display justify-self-end text-[15px] font-bold tracking-[0.3em] text-ink/90">LYFE</span>
       </header>
-      <div className="space-y-6">
+      <div className="space-y-5">
         <TodayDials />
         <TodayTiles />
         <BackupNudge />
         <MyDay />
-        <List title="Today">
+        <List title="Shortcuts">
           {rows.map((m) => {
             const C = m.OverviewCard!;
             return <C key={m.id} />;
@@ -104,7 +113,7 @@ function OverviewScreen() {
 export const overview: LyfeModule = {
   id: 'overview',
   name: 'Today',
-  shortName: 'Home',
+  shortName: 'Today',
   icon: Sun,
   tint: 'var(--ember)',
   phase: 1,

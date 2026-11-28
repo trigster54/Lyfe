@@ -3,7 +3,10 @@ import { HeartPulse } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
 import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
-import { Card, ComingSoon, PageHeader } from '../../ui/Card';
+import { useSearchParams } from 'react-router-dom';
+import { Card, PageHeader } from '../../ui/Card';
+import { PlanTab } from './SafetyPlan';
+import { PtsdTab } from './PtsdLog';
 import { CHECKIN, SCALES, type CheckIn } from './checkin';
 import { RecoveryRing, WhoopPanel, useWhoop } from './WhoopPanel';
 
@@ -86,22 +89,40 @@ function CheckInForm() {
   );
 }
 
+const TABS = [
+  { id: 'today', label: 'Today' },
+  { id: 'ptsd', label: 'PTSD' },
+  { id: 'plan', label: 'Crisis plan' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
 function HealthScreen() {
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = (TABS.find((t) => t.id === params.get('tab'))?.id ?? 'today') as Tab;
   return (
     <>
       <PageHeader title="Health" subtitle="Recovery, sleep and how you're feeling" />
-      <div className="space-y-4">
-        <WhoopPanel />
-        <CheckInForm />
-        <ComingSoon
-          phase={1}
-          features={[
-            'PTSD tracking: symptoms, triggers, nightmares and a weekly self-check',
-            'Your crisis plan, one tap away',
-            'Trends that link how you feel to sleep and recovery',
-          ]}
-        />
+      <div role="tablist" className="mb-4 grid grid-cols-3 rounded-xl bg-surface-2 p-1 text-sm">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setParams(t.id === 'today' ? {} : { tab: t.id }, { replace: true })}
+            className={`rounded-lg py-1.5 ${tab === t.id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
+      {tab === 'today' && (
+        <div className="space-y-4">
+          <WhoopPanel />
+          <CheckInForm />
+        </div>
+      )}
+      {tab === 'ptsd' && <PtsdTab />}
+      {tab === 'plan' && <PlanTab />}
     </>
   );
 }

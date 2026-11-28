@@ -23,6 +23,7 @@ describe('PCL-5', () => {
 
   it('describes level and meaningful change', () => {
     expect(describePcl5(40)).toMatch(/look more closely/);
+    expect(describePcl5(31)).toMatch(/at or above/);
     expect(describePcl5(10, 25)).toMatch(/Down 15 points/);
     expect(describePcl5(22, 18)).toMatch(/broadly steady/);
   });

@@ -89,7 +89,7 @@ export function Grounding() {
         </p>
       ) : (
         <p className="py-3">
-          Name <b className="text-2xl">{SENSES[step].n}</b> {SENSES[step].text}.
+          Name <b className="text-2xl">{SENSES[step]!.n}</b> {SENSES[step]!.text}.
         </p>
       )}
       <div className="flex justify-center gap-2">

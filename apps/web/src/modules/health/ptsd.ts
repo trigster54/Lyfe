@@ -81,15 +81,15 @@ export interface Pcl5Result {
 export function scorePcl5(answers: number[]): { total: number; clusters: Record<string, number> } {
   if (answers.length !== 20 || answers.some((a) => !Number.isInteger(a) || a < 0 || a > 4)) throw new Error('PCL-5 needs 20 answers from 0 to 4');
   const total = answers.reduce((s, a) => s + a, 0);
-  const clusters = Object.fromEntries(PCL5_CLUSTERS.map((c) => [c.id, c.items.reduce((s, i) => s + answers[i], 0)]));
+  const clusters = Object.fromEntries(PCL5_CLUSTERS.map((c) => [c.id, (c.items as readonly number[]).reduce((s, i) => s + (answers[i] ?? 0), 0)]));
   return { total, clusters };
 }
 
 /** Plain-language reading of a score and of the change since last time. */
 export function describePcl5(total: number, previous?: number): string {
   const level =
-    total >= 33
-      ? 'This is in the range where clinicians would usually look more closely.'
+    total >= 31
+      ? 'This is at or above the usual threshold of 31 to 33, where clinicians would look more closely.'
       : total >= 20
         ? 'Symptoms are there but below the usual threshold of 31 to 33.'
         : 'This is in the lower range.';

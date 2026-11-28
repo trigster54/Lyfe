@@ -19,7 +19,7 @@ export function Help() {
       <Card title="Ground yourself" tint="var(--health)">
         <Grounding />
       </Card>
-      <p className="text-center text-xs text-ink-2">Your own crisis plan is in Health, under Plan, once you unlock.</p>
+      <p className="text-center text-xs text-ink-2">Your own crisis plan is in Health, under Crisis plan, once you unlock.</p>
     </main>
   );
 }

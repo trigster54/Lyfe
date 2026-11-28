@@ -51,6 +51,17 @@ async function signIn(s: ReturnType<typeof setup>) {
 }
 
 describe('api', () => {
+  it('reports setup without revealing the secret, trimming pasted whitespace', async () => {
+    const s = setup();
+    s.env.WHOOP_CLIENT_ID = '  abcdef12-3456  \n';
+    const body = (await (await s.app.request('/health', {}, s.env)).json()) as Record<string, string>;
+    expect(body.whoopClientId).toBe('abcdef12… (13 chars)');
+    expect(body.whoopClientSecret).toBe('set');
+    expect(JSON.stringify(body)).not.toContain('secret');
+    const start = await s.app.request('/auth/whoop/start?pair=pair-id-0123456789abcdef', {}, s.env);
+    expect(new URL(start.headers.get('Location')!).searchParams.get('client_id')).toBe('abcdef12-3456');
+  });
+
   it('requires a pair id to start', async () => {
     const s = setup();
     expect((await s.app.request('/auth/whoop/start', {}, s.env)).status).toBe(400);

@@ -18,7 +18,13 @@ interface RawRecovery {
   sleep_id?: string;
   created_at: string;
   score_state: string;
-  score?: { recovery_score: number; resting_heart_rate: number; hrv_rmssd_milli: number; spo2_percentage?: number; skin_temp_celsius?: number };
+  score?: {
+    recovery_score: number;
+    resting_heart_rate: number;
+    hrv_rmssd_milli: number;
+    spo2_percentage?: number;
+    skin_temp_celsius?: number;
+  };
 }
 
 interface RawCycle {
@@ -46,6 +52,15 @@ interface RawSleep {
   };
 }
 
+interface RawWorkout {
+  id: string;
+  start: string;
+  end: string;
+  sport_name?: string;
+  score_state: string;
+  score?: { strain: number; average_heart_rate: number; max_heart_rate: number };
+}
+
 // --- What the app stores and shows ----------------------------------------------
 
 export interface WhoopDay {
@@ -60,8 +75,20 @@ export interface WhoopDay {
   sleepPerformance?: number; // %
 }
 
+/** One scored WHOOP activity, used to fill in club session effort. */
+export interface WhoopWorkout {
+  id: string;
+  start: number; // ms
+  end: number; // ms
+  strain: number; // 0–21
+  avgHr?: number;
+  maxHr?: number;
+  sport?: string;
+}
+
 export interface WhoopCache {
   days: WhoopDay[]; // newest first
+  workouts?: WhoopWorkout[]; // newest first
   syncedAt: number;
 }
 
@@ -99,6 +126,21 @@ export function toDays(cycles: RawCycle[], recoveries: RawRecovery[], sleeps: Ra
   return [...days.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
+export function toWorkouts(raw: RawWorkout[]): WhoopWorkout[] {
+  return raw
+    .filter((w) => w.score_state === 'SCORED' && w.score)
+    .map((w) => ({
+      id: w.id,
+      start: Date.parse(w.start),
+      end: Date.parse(w.end),
+      strain: round1(w.score!.strain),
+      avgHr: Math.round(w.score!.average_heart_rate),
+      maxHr: Math.round(w.score!.max_heart_rate),
+      sport: w.sport_name,
+    }))
+    .sort((a, b) => b.start - a.start);
+}
+
 /** WHOOP's own recovery bands. */
 export function recoveryBand(score: number): 'green' | 'yellow' | 'red' {
   return score >= 67 ? 'green' : score >= 34 ? 'yellow' : 'red';
@@ -121,7 +163,27 @@ export async function fetchDays(session: string, limit = 14): Promise<WhoopDay[]
     api<Page<RawRecovery>>(session, `v2/recovery?limit=${limit}`),
     api<Page<RawSleep>>(session, `v2/activity/sleep?limit=${limit + 5}`),
   ]);
-  return toDays(cycles.records, recoveries.records, sleeps.records.filter((s) => !s.nap));
+  return toDays(
+    cycles.records,
+    recoveries.records,
+    sleeps.records.filter((s) => !s.nap),
+  );
+}
+
+/** The last couple of weeks of workouts (WHOOP pages at 25). */
+export async function fetchWorkouts(session: string): Promise<WhoopWorkout[]> {
+  const out: RawWorkout[] = [];
+  let token: string | null | undefined;
+  for (let i = 0; i < 2; i++) {
+    const page = await api<Page<RawWorkout>>(
+      session,
+      `v2/activity/workout?limit=25${token ? `&nextToken=${encodeURIComponent(token)}` : ''}`,
+    );
+    out.push(...page.records);
+    token = page.next_token;
+    if (!token) break;
+  }
+  return toWorkouts(out);
 }
 
 // --- Connecting ------------------------------------------------------------------
@@ -191,7 +253,15 @@ export async function sync(vault: Vault, maxAgeMs = 15 * 60_000): Promise<WhoopC
   if (cache && Date.now() - cache.syncedAt < maxAgeMs) return cache;
   const session = await getSession(vault);
   if (!session) return cache;
-  const fresh: WhoopCache = { days: await fetchDays(session), syncedAt: Date.now() };
+  const [days, workouts] = await Promise.all([
+    fetchDays(session),
+    // Workouts are a bonus: if they fail, keep the daily numbers and any workouts we already had.
+    fetchWorkouts(session).catch((e) => {
+      if (e instanceof WhoopNotConnected) throw e;
+      return cache?.workouts;
+    }),
+  ]);
+  const fresh: WhoopCache = { days, workouts, syncedAt: Date.now() };
   await vault.put(WHOOP, 'cache', fresh);
   return fresh;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
@@ -8,7 +8,11 @@ import {
   KINDS,
   acwr,
   clubAdvice,
+  effort,
   load,
+  matchWorkout,
+  strainToEffort,
+  whoopEffort,
   loadAdvice,
   loadOver,
   logKey,
@@ -19,6 +23,7 @@ import {
   type ClubSession,
 } from './club';
 import { WEEKDAYS, band } from './program';
+import { getCache, sync, type WhoopWorkout } from '../health/whoop';
 
 import { CLUB, CLUB_LOG } from './keys';
 
@@ -62,14 +67,17 @@ function SessionRow({
   date,
   log,
   recovery,
+  workout,
   onLog,
 }: {
   s: ClubSession;
   date: string;
   log?: ClubLog;
   recovery?: number;
+  workout?: WhoopWorkout;
   onLog: (l: ClubLog | null) => void;
 }) {
+  const [rating, setRating] = useState(false);
   const advice = date === todayId() ? clubAdvice(s, band(recovery)) : null;
   const btn = (on: boolean) =>
     `rounded-full border px-3 py-1 text-xs ${on ? 'border-train bg-train/20 font-semibold' : 'border-line text-ink-2'}`;
@@ -84,7 +92,13 @@ function SessionRow({
         <button
           type="button"
           className={btn(log?.status === 'done')}
-          onClick={() => onLog(log?.status === 'done' ? null : { status: 'done', minutes: minutesBetween(s.start, s.end) })}
+          onClick={() =>
+            onLog(
+              log?.status === 'done'
+                ? null
+                : { status: 'done', minutes: minutesBetween(s.start, s.end), ...(workout ? { whoop: whoopEffort(workout) } : {}) },
+            )
+          }
         >
           Done
         </button>
@@ -103,9 +117,41 @@ function SessionRow({
           Cancelled
         </button>
       </div>
-      {log?.status === 'done' && (
+      {!log && workout && (
+        <p className="text-xs text-ink-2">WHOOP recorded a workout here (strain {workout.strain}). Tap Done to use it.</p>
+      )}
+      {log?.status === 'done' && log.whoop && !log.rpe && !rating && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium">
+              Effort {strainToEffort(log.whoop.strain)}/10 <span className="font-normal text-ink-2">· load {load(log)}</span>
+            </div>
+            <div className="num truncate text-xs text-ink-2">
+              WHOOP strain {log.whoop.strain} · {log.whoop.minutes} min{log.whoop.avgHr ? ` · ${log.whoop.avgHr} bpm` : ''}
+            </div>
+          </div>
+          <button type="button" onClick={() => setRating(true)} className="shrink-0 text-xs text-ink-2 underline">
+            Change
+          </button>
+        </div>
+      )}
+      {log?.status === 'done' && (!log.whoop || log.rpe || rating) && (
         <div className="space-y-1.5">
-          <div className="text-xs text-ink-2">How hard was it? (1 easy, 10 maximal)</div>
+          <div className="flex items-baseline justify-between gap-2 text-xs text-ink-2">
+            <span>How hard was it? (1 easy, 10 maximal)</span>
+            {log.whoop && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRating(false);
+                  onLog({ ...log, rpe: undefined });
+                }}
+                className="shrink-0 underline"
+              >
+                Use WHOOP ({strainToEffort(log.whoop.strain)})
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-10 gap-1">
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
               <button
@@ -128,7 +174,7 @@ function SessionRow({
               value={log.minutes ?? ''}
               onChange={(e) => onLog({ ...log, minutes: Number(e.target.value) || undefined })}
             />
-            {log.rpe && log.minutes ? <span>Load {load(log)}</span> : null}
+            {effort(log) && load(log) ? <span>Load {load(log)}</span> : null}
           </label>
         </div>
       )}
@@ -136,8 +182,40 @@ function SessionRow({
   );
 }
 
+/** WHOOP workouts from the encrypted cache, refreshed if stale. */
+function useWorkouts(): WhoopWorkout[] {
+  const vault = useVault();
+  const [w, setW] = useState<WhoopWorkout[]>([]);
+  useEffect(() => {
+    getCache(vault).then((c) => setW(c?.workouts ?? []));
+    sync(vault)
+      .then((c) => c?.workouts && setW(c.workouts))
+      .catch(() => {});
+  }, [vault]);
+  return w;
+}
+
 export function ClubToday({ recovery }: { recovery?: number }) {
   const { club, logs, saveLog } = useClub();
+  const workouts = useWorkouts();
+  const filled = useRef(new Set<string>());
+
+  // Sessions ticked Done before WHOOP had scored the workout pick it up once it arrives.
+  useEffect(() => {
+    if (!club || !workouts.length) return;
+    const today = todayId();
+    for (const d of [today, addDays(today, -1)])
+      for (const s of sessionsOn(club, d)) {
+        const k = logKey(d, s.id);
+        const l = logs[k];
+        if (l?.status !== 'done' || l.whoop || filled.current.has(k)) continue;
+        const w = matchWorkout(s, d, workouts);
+        if (w) {
+          filled.current.add(k);
+          saveLog(k, { ...l, whoop: whoopEffort(w) });
+        }
+      }
+  }, [club, logs, workouts, saveLog]);
   // Rows from yesterday stay visible once touched, so effort can be added after ticking Done.
   const [touched, setTouched] = useState<Set<string>>(new Set());
   if (!club) return null;
@@ -164,6 +242,7 @@ export function ClubToday({ recovery }: { recovery?: number }) {
                 date={today}
                 log={logs[logKey(today, s.id)]}
                 recovery={recovery}
+                workout={matchWorkout(s, today, workouts)}
                 onLog={(l) => saveLog(logKey(today, s.id), l)}
               />
             ))}
@@ -181,6 +260,7 @@ export function ClubToday({ recovery }: { recovery?: number }) {
                   s={s}
                   date={yesterday}
                   log={logs[logKey(yesterday, s.id)]}
+                  workout={matchWorkout(s, yesterday, workouts)}
                   onLog={(l) => {
                     setTouched(new Set(touched).add(s.id));
                     saveLog(logKey(yesterday, s.id), l);
@@ -204,7 +284,8 @@ export function ClubToday({ recovery }: { recovery?: number }) {
           </div>
         </div>
         <p className="mt-2 text-xs text-ink-2">
-          {loadAdvice(ratio) ?? 'Log effort after each session. After three weeks, Lyfe will warn you when load jumps faster than usual.'}
+          {loadAdvice(ratio) ??
+            'Effort comes from WHOOP strain when your workout is recorded, or rate it yourself. After three weeks, Lyfe warns you when load jumps faster than usual.'}
         </p>
       </Card>
     </>

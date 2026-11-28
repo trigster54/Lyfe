@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Lock, Menu, Settings } from 'lucide-react';
 import { modules } from '../modules';
@@ -7,6 +8,15 @@ const pathFor = (id: string) => (id === 'overview' ? '/' : `/${id}`);
 
 export function Shell() {
   const { lock } = useSession();
+  // Re-render the current screen when another device's changes arrive, unless you're typing.
+  const [rev, setRev] = useState(0);
+  useEffect(() => {
+    const on = () => {
+      if (!document.activeElement?.matches('input, textarea, select')) setRev((n) => n + 1);
+    };
+    window.addEventListener('lyfe:remote-change', on);
+    return () => window.removeEventListener('lyfe:remote-change', on);
+  }, []);
   const primary = modules.filter((m) => m.primary);
 
   return (
@@ -41,7 +51,7 @@ export function Shell() {
 
       <main className="pt-safe-6 min-w-0 flex-1 px-4 pb-28 md:px-10 md:pb-10">
         <div className="mx-auto max-w-3xl">
-          <Outlet />
+          <Outlet key={rev} />
         </div>
       </main>
 

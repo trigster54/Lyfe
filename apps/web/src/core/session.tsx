@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createDataKey, unwrapDataKey } from '../lib/crypto';
+import { syncNow } from '../lib/sync';
 import { Vault, getWrappedKey, setWrappedKey } from '../lib/vault';
 
 type Status = 'loading' | 'new' | 'locked' | 'unlocked';
@@ -52,6 +53,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStatus('unlocked');
     return true;
   }, []);
+
+  // Sync with other devices while unlocked: on unlock, every minute, and when the app is hidden.
+  useEffect(() => {
+    if (status !== 'unlocked' || !vault) return;
+    const run = () => syncNow(vault).catch(() => {});
+    run();
+    const timer = setInterval(() => !document.hidden && run(), 60_000);
+    const onVis = () => run();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [status, vault]);
 
   // Auto-lock: idle timer and background timer.
   useEffect(() => {

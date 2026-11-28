@@ -21,17 +21,19 @@ function OverviewScreen() {
           const C = m.OverviewCard!;
           return <C key={m.id} />;
         })}
-        <Card title="Coming to your overview">
-          <ul className="space-y-2 text-sm">
-            {upcoming.map((m) => (
-              <li key={m.id} className="flex items-center gap-2">
-                <m.icon className="size-4" style={{ color: m.tint }} />
-                <span className="font-medium">{m.name}</span>
-                <span className="ml-auto text-ink-2">Phase {m.phase}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {upcoming.length > 0 && (
+          <Card title="Coming to your overview">
+            <ul className="space-y-2 text-sm">
+              {upcoming.map((m) => (
+                <li key={m.id} className="flex items-center gap-2">
+                  <m.icon className="size-4" style={{ color: m.tint }} />
+                  <span className="font-medium">{m.name}</span>
+                  <span className="ml-auto text-ink-2">Phase {m.phase}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
     </>
   );

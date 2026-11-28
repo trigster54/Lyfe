@@ -121,3 +121,21 @@ export function upcoming(assessments: Assessment[], today: string, days = 14): (
 }
 
 export const dueLabel = (n: number) => (n < 0 ? `${-n} day${n === -1 ? '' : 's'} overdue` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : `Due in ${n} days`);
+
+export interface StudySettings {
+  /** Foundation and first years usually only need a pass to progress; later years count to the degree. */
+  stage: 'foundation' | 'degree';
+  /** Progression mark for foundation stage (per module and average). */
+  passMark: number;
+  /** Mark you're aiming for, used for "needed on what's left". */
+  target: number;
+}
+
+export const DEFAULT_SETTINGS: StudySettings = { stage: 'foundation', passMark: 40, target: 70 };
+
+/** Plain-language standing for the year so far. */
+export function standing(avg: number | null, s: StudySettings): string | null {
+  if (avg == null) return null;
+  if (s.stage === 'degree') return `${classification(avg)} level so far`;
+  return avg >= s.passMark ? `Above the ${s.passMark}% progression mark` : `Below the ${s.passMark}% progression mark so far`;
+}

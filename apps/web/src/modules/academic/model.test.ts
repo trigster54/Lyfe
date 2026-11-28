@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { courseCode, parseIcs, toSlots } from './ics';
-import { attendanceKey, attendanceRate, classesOn, classification, moduleMark, neededFor, upcoming, yearAverage, type Assessment, type Slot } from './model';
+import { DEFAULT_SETTINGS, standing, attendanceKey, attendanceRate, classesOn, classification, moduleMark, neededFor, upcoming, yearAverage, type Assessment, type Slot } from './model';
 
 const slot = (id: string, weekday: number, start: string, extra: Partial<Slot> = {}): Slot => ({ id, title: id, type: 'Lecture', weekday, start, end: '23:00', courseId: 'c1', ...extra });
 
@@ -40,6 +40,13 @@ describe('grades', () => {
     expect(yearAverage(courses, list)).toBe(69.7);
     expect(classification(69.7)).toBe('2:1');
     expect(classification(70)).toBe('First');
+  });
+
+  it('describes standing against the foundation pass mark or degree class', () => {
+    expect(standing(45, DEFAULT_SETTINGS)).toMatch(/Above the 40%/);
+    expect(standing(38, { ...DEFAULT_SETTINGS, passMark: 40 })).toMatch(/Below/);
+    expect(standing(65, { ...DEFAULT_SETTINGS, stage: 'degree' })).toBe('2:1 level so far');
+    expect(standing(null, DEFAULT_SETTINGS)).toBeNull();
   });
 
   it('lists deadlines within two weeks', () => {

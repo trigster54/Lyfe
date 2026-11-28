@@ -28,6 +28,7 @@ export function More() {
         >
           <Lock className="size-4" /> Lock now
         </button>
+        <p className="num text-center text-[12px] text-ink-2/70">Version {__BUILD__}</p>
       </div>
     </>
   );

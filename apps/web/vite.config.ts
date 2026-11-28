@@ -3,7 +3,11 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Shown at the bottom of More so you can tell which version a device is running.
+const BUILD = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${(process.env.WORKERS_CI_COMMIT_SHA ?? 'local').slice(0, 7)}`;
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(BUILD) },
   plugins: [
     react(),
     tailwindcss(),

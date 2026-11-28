@@ -16,6 +16,7 @@ import {
   verifyWebhook,
   type Tokens,
 } from './whoop';
+import { lookupBarcode, searchFoods } from './food';
 
 export interface Env {
   LYFE_KV: KVNamespace;
@@ -132,6 +133,22 @@ export function createApp(fetchFn: typeof fetch = (...a) => fetch(...a)) {
     }
     return t.accessToken;
   }
+
+  // Food lookup (Open Food Facts). Public data, so no session needed; responses are cached at the edge for a day.
+  app.get('/food/search', async (c) => {
+    const q = (c.req.query('q') ?? '').trim();
+    if (q.length < 2 || q.length > 80) return c.json({ foods: [] });
+    const foods = await searchFoods(q, fetchFn);
+    return c.json({ foods }, 200, { 'Cache-Control': 'public, max-age=86400' });
+  });
+
+  app.get('/food/barcode/:code', async (c) => {
+    const code = c.req.param('code');
+    if (!/^\d{6,14}$/.test(code)) return c.json({ error: 'invalid barcode' }, 400);
+    const food = await lookupBarcode(code, fetchFn);
+    if (!food) return c.json({ error: 'not found' }, 404);
+    return c.json({ food }, 200, { 'Cache-Control': 'public, max-age=86400' });
+  });
 
   // 4. Read-only proxy, e.g. GET /whoop/v2/recovery?limit=7
   app.get('/whoop/*', async (c) => {

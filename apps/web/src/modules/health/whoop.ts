@@ -195,3 +195,11 @@ export async function sync(vault: Vault, maxAgeMs = 15 * 60_000): Promise<WhoopC
   await vault.put(WHOOP, 'cache', fresh);
   return fresh;
 }
+
+/** Height and weight from WHOOP, used to prefill the nutrition profile. */
+export async function fetchBody(vault: Vault): Promise<{ heightCm: number; weightKg: number } | null> {
+  const session = await getSession(vault);
+  if (!session) return null;
+  const b = await api<{ height_meter: number; weight_kilogram: number }>(session, 'v2/user/measurement/body');
+  return { heightCm: Math.round(b.height_meter * 100), weightKg: Math.round(b.weight_kilogram * 10) / 10 };
+}

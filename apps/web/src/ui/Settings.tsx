@@ -3,6 +3,7 @@ import { changePasscode } from '../lib/crypto';
 import { getWrappedKey, setWrappedKey, wipe } from '../lib/vault';
 import { BackupCard } from './BackupCard';
 import { SyncCard } from './SyncCard';
+import { BiometricCard } from './BiometricCard';
 import { Card, PageHeader } from './Card';
 
 export function Settings() {
@@ -16,6 +17,7 @@ export function Settings() {
     <>
       <PageHeader title="Settings" />
       <div className="space-y-4">
+        <BiometricCard />
         <SyncCard />
         <BackupCard />
         <Card title="Change passcode">

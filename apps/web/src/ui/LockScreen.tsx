@@ -1,18 +1,38 @@
-import { useState, type FormEvent } from 'react';
-import { Lock } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Lock, ScanFace } from 'lucide-react';
+import { biometricEnabled, biometricName } from '../lib/biometric';
 import { useSession } from '../core/session';
 import { RestoreForm } from './BackupCard';
 
 const MIN_LENGTH = 6;
 
 export function LockScreen() {
-  const { status, setUp, unlock } = useSession();
+  const { status, setUp, unlock, unlockBiometric } = useSession();
   const isNew = status === 'new';
   const [code, setCode] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [bio, setBio] = useState(false);
+  const tried = useRef(false);
+
+  const tryBio = async () => {
+    setError('');
+    if (!(await unlockBiometric())) setError(`${biometricName()} didn't unlock Lyfe. Use your passcode instead.`);
+  };
+
+  // Offer Face ID straight away when it's set up; fall back to the button if the browser wants a tap first.
+  useEffect(() => {
+    if (status !== 'locked') return;
+    biometricEnabled().then((on) => {
+      setBio(on);
+      if (on && !tried.current) {
+        tried.current = true;
+        unlockBiometric().catch(() => {});
+      }
+    });
+  }, [status, unlockBiometric]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -47,7 +67,9 @@ export function LockScreen() {
           <p className="mt-1 text-sm text-ink-2">
             {isNew
               ? 'Choose a passcode. It encrypts everything on this device and cannot be recovered, so keep it safe.'
-              : 'Enter your passcode to unlock.'}
+              : bio
+                ? `Use ${biometricName()} or your passcode.`
+                : 'Enter your passcode to unlock.'}
           </p>
         </div>
         <input
@@ -57,7 +79,7 @@ export function LockScreen() {
           placeholder="Passcode"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          autoFocus
+          autoFocus={!bio}
         />
         {isNew && (
           <input
@@ -70,6 +92,15 @@ export function LockScreen() {
           />
         )}
         {error && <p className="text-sm text-danger">{error}</p>}
+        {bio && !isNew && (
+          <button
+            type="button"
+            onClick={tryBio}
+            className="press flex w-full items-center justify-center gap-2 rounded-full bg-surface py-3 font-semibold"
+          >
+            <ScanFace className="size-5" /> Unlock with {biometricName()}
+          </button>
+        )}
         <button disabled={busy || !code} className="press w-full rounded-full bg-ink py-3 font-semibold text-bg disabled:opacity-50">
           {busy ? 'Working…' : isNew ? 'Create passcode' : 'Unlock'}
         </button>

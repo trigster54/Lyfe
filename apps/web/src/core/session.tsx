@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createDataKey, unwrapDataKey } from '../lib/crypto';
 import { checkPasscode, restoreBackup, type Backup } from '../lib/backup';
 import { syncNow } from '../lib/sync';
+import { unlockWithBiometric } from '../lib/biometric';
 import { Vault, getWrappedKey, setWrappedKey } from '../lib/vault';
 
 type Status = 'loading' | 'new' | 'locked' | 'unlocked';
@@ -11,6 +12,8 @@ interface Session {
   vault: Vault | null;
   setUp(passcode: string): Promise<void>;
   unlock(passcode: string): Promise<boolean>;
+  /** Face ID / Windows Hello. False if cancelled or not set up. */
+  unlockBiometric(): Promise<boolean>;
   /** Replaces this device's data with a backup and unlocks it. False if the passcode doesn't open it. */
   restore(b: Backup, passcode: string): Promise<boolean>;
   lock(): void;
@@ -50,6 +53,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const w = await getWrappedKey();
     if (!w) return false;
     const key = await unwrapDataKey(w, passcode);
+    if (!key) return false;
+    lastActive.current = Date.now();
+    setVault(new Vault(key));
+    setStatus('unlocked');
+    return true;
+  }, []);
+
+  const unlockBiometric = useCallback(async () => {
+    const key = await unlockWithBiometric();
     if (!key) return false;
     lastActive.current = Date.now();
     setVault(new Vault(key));
@@ -101,7 +113,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [status, lock]);
 
-  return <SessionContext.Provider value={{ status, vault, setUp, unlock, restore, lock }}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={{ status, vault, setUp, unlock, unlockBiometric, restore, lock }}>{children}</SessionContext.Provider>
+  );
 }
 
 export function useSession(): Session {

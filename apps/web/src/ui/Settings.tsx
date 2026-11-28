@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { changePasscode } from '../lib/crypto';
 import { getWrappedKey, setWrappedKey, wipe } from '../lib/vault';
+import { BackupCard } from './BackupCard';
+import { SyncCard } from './SyncCard';
 import { Card, PageHeader } from './Card';
 
 export function Settings() {
@@ -14,6 +16,8 @@ export function Settings() {
     <>
       <PageHeader title="Settings" />
       <div className="space-y-4">
+        <SyncCard />
+        <BackupCard />
         <Card title="Change passcode">
           <div className="space-y-2">
             <input className={input} type="password" placeholder="Current passcode" value={oldCode} onChange={(e) => setOld(e.target.value)} />

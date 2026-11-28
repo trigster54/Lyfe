@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createDataKey, unwrapDataKey } from '../lib/crypto';
+import { checkPasscode, restoreBackup, type Backup } from '../lib/backup';
 import { syncNow } from '../lib/sync';
 import { Vault, getWrappedKey, setWrappedKey } from '../lib/vault';
 
@@ -10,6 +11,8 @@ interface Session {
   vault: Vault | null;
   setUp(passcode: string): Promise<void>;
   unlock(passcode: string): Promise<boolean>;
+  /** Replaces this device's data with a backup and unlocks it. False if the passcode doesn't open it. */
+  restore(b: Backup, passcode: string): Promise<boolean>;
   lock(): void;
 }
 
@@ -54,6 +57,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
+  const restore = useCallback(
+    async (b: Backup, passcode: string) => {
+      if (!(await checkPasscode(b, passcode))) return false;
+      await restoreBackup(b);
+      return unlock(passcode);
+    },
+    [unlock],
+  );
+
   // Sync with other devices while unlocked: on unlock, every minute, and when the app is hidden.
   useEffect(() => {
     if (status !== 'unlocked' || !vault) return;
@@ -89,7 +101,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [status, lock]);
 
-  return <SessionContext.Provider value={{ status, vault, setUp, unlock, lock }}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{ status, vault, setUp, unlock, restore, lock }}>{children}</SessionContext.Provider>;
 }
 
 export function useSession(): Session {

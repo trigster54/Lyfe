@@ -1,3 +1,4 @@
+import { Tabs } from '../../ui/Tabs';
 import { useEffect, useState } from 'react';
 import { HeartPulse } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
@@ -102,19 +103,7 @@ function HealthScreen() {
   return (
     <>
       <PageHeader title="Health" subtitle="Recovery, sleep and how you're feeling" />
-      <div role="tablist" className="mb-4 grid grid-cols-3 rounded-xl bg-surface-2 p-1 text-sm">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setParams(t.id === 'today' ? {} : { tab: t.id }, { replace: true })}
-            className={`rounded-lg py-1.5 ${tab === t.id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={TABS} value={tab} onChange={(id) => setParams(id === 'today' ? {} : { tab: id }, { replace: true })} />
       {tab === 'today' && (
         <div className="space-y-4">
           <WhoopPanel />
@@ -155,23 +144,23 @@ function HealthCard() {
   const { value } = useTodayCheckIn();
   return (
     <>
-    <RecoveryCard />
-    <Card title="Wellbeing" tint="var(--health)">
-      {value === null ? (
-        <p className="text-sm text-ink-2">Loading…</p>
-      ) : value ? (
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {SCALES.map((s) => (
-            <div key={s.key} className="rounded-xl bg-surface-2 py-2">
-              <div className="text-xl font-bold">{value[s.key]}</div>
-              <div className="text-xs text-ink-2">{s.label}</div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-ink-2">No check-in yet today. Open Health to log one.</p>
-      )}
-    </Card>
+      <RecoveryCard />
+      <Card title="Wellbeing" tint="var(--health)">
+        {value === null ? (
+          <p className="text-sm text-ink-2">Loading…</p>
+        ) : value ? (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {SCALES.map((s) => (
+              <div key={s.key} className="rounded-xl bg-surface-2 py-2">
+                <div className="text-xl font-bold">{value[s.key]}</div>
+                <div className="text-xs text-ink-2">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-ink-2">No check-in yet today. Open Health to log one.</p>
+        )}
+      </Card>
     </>
   );
 }

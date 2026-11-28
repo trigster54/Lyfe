@@ -1,3 +1,4 @@
+import { Tabs } from '../../ui/Tabs';
 import { useState } from 'react';
 import { Plus, Trash2, Upload, Wallet } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -83,7 +84,8 @@ function OverviewTab({ f }: { f: FinanceStore }) {
         <Card title="This month's budget" tint="var(--money)">
           <div className="flex items-baseline justify-between">
             <div>
-              <span className="text-2xl font-bold">{gbp(b.left)}</span> <span className="text-sm text-ink-2">left of {gbp(b.total, false)}</span>
+              <span className="text-2xl font-bold">{gbp(b.left)}</span>{' '}
+              <span className="text-sm text-ink-2">left of {gbp(b.total, false)}</span>
             </div>
             <div className="text-right text-sm">
               <b>{gbp(b.perDay)}</b>
@@ -122,7 +124,9 @@ function OverviewTab({ f }: { f: FinanceStore }) {
             </div>
           </div>
         ) : (
-          <p className="text-sm text-ink-2">Add your next student loan instalment or pay day in Budgets to see how far your money needs to stretch.</p>
+          <p className="text-sm text-ink-2">
+            Add your next student loan instalment or pay day in Budgets to see how far your money needs to stretch.
+          </p>
         )}
       </Card>
       <Card title={new Date(`${month}-15`).toLocaleDateString('en-GB', { month: 'long' })}>
@@ -151,17 +155,45 @@ function AddTx({ f, onDone }: { f: FinanceStore; onDone: () => void }) {
     <div className="space-y-2 rounded-xl border border-line p-3 text-sm">
       <div className="grid grid-cols-2 rounded-lg bg-surface-2 p-1 text-xs">
         {[false, true].map((inc) => (
-          <button key={String(inc)} onClick={() => setT({ ...t, income: inc, category: '' })} className={`rounded-md py-1 ${t.income === inc ? 'bg-surface font-semibold' : 'text-ink-2'}`}>
+          <button
+            key={String(inc)}
+            onClick={() => setT({ ...t, income: inc, category: '' })}
+            className={`rounded-md py-1 ${t.income === inc ? 'bg-surface font-semibold' : 'text-ink-2'}`}
+          >
             {inc ? 'Money in' : 'Spent'}
           </button>
         ))}
       </div>
-      <input aria-label="What" className={`${field} w-full`} placeholder={t.income ? 'e.g. Lifeguard wages' : 'e.g. Tesco'} value={t.description} onChange={(e) => setT({ ...t, description: e.target.value })} />
+      <input
+        aria-label="What"
+        className={`${field} w-full`}
+        placeholder={t.income ? 'e.g. Lifeguard wages' : 'e.g. Tesco'}
+        value={t.description}
+        onChange={(e) => setT({ ...t, description: e.target.value })}
+      />
       <div className="flex gap-2">
-        <input aria-label="Amount" inputMode="decimal" className={`${field} w-28`} placeholder="£" value={t.amount} onChange={(e) => setT({ ...t, amount: e.target.value })} />
-        <input aria-label="Date" type="date" className={`${field} flex-1`} value={t.date} onChange={(e) => setT({ ...t, date: e.target.value })} />
+        <input
+          aria-label="Amount"
+          inputMode="decimal"
+          className={`${field} w-28`}
+          placeholder="£"
+          value={t.amount}
+          onChange={(e) => setT({ ...t, amount: e.target.value })}
+        />
+        <input
+          aria-label="Date"
+          type="date"
+          className={`${field} flex-1`}
+          value={t.date}
+          onChange={(e) => setT({ ...t, date: e.target.value })}
+        />
       </div>
-      <select aria-label="Category" className={`${field} w-full`} value={t.category || suggested} onChange={(e) => setT({ ...t, category: e.target.value })}>
+      <select
+        aria-label="Category"
+        className={`${field} w-full`}
+        value={t.category || suggested}
+        onChange={(e) => setT({ ...t, category: e.target.value })}
+      >
         {(t.income ? INCOME_CATEGORIES : SPEND_CATEGORIES).map((c) => (
           <option key={c}>{c}</option>
         ))}
@@ -262,7 +294,9 @@ function SpendingTab({ f }: { f: FinanceStore }) {
                     </select>
                   </div>
                 </div>
-                <span className={`shrink-0 font-medium ${t.amount > 0 ? 'text-health' : ''}`}>{t.amount > 0 ? `+${gbp(t.amount)}` : gbp(-t.amount)}</span>
+                <span className={`shrink-0 font-medium ${t.amount > 0 ? 'text-health' : ''}`}>
+                  {t.amount > 0 ? `+${gbp(t.amount)}` : gbp(-t.amount)}
+                </span>
                 <button aria-label={`Delete ${t.description}`} onClick={() => f.deleteTx(t)} className="p-1 text-ink-2">
                   <Trash2 className="size-3.5" />
                 </button>
@@ -279,7 +313,9 @@ function SpendingTab({ f }: { f: FinanceStore }) {
 // --- Budgets and income ----------------------------------------------------------------------
 
 function BudgetsTab({ f }: { f: FinanceStore }) {
-  const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(SPEND_CATEGORIES.map((c) => [c, f.budgets[c] ? String(f.budgets[c]) : ''])));
+  const [draft, setDraft] = useState<Record<string, string>>(() =>
+    Object.fromEntries(SPEND_CATEGORIES.map((c) => [c, f.budgets[c] ? String(f.budgets[c]) : ''])),
+  );
   const [saved, setSaved] = useState(false);
   const [inc, setInc] = useState({ name: 'Student loan', date: '', amount: '' });
   const today = todayId();
@@ -308,7 +344,13 @@ function BudgetsTab({ f }: { f: FinanceStore }) {
         </ul>
         <button
           onClick={async () => {
-            await f.saveBudgets(Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Number(v) || 0]).filter(([, v]) => (v as number) > 0)));
+            await f.saveBudgets(
+              Object.fromEntries(
+                Object.entries(draft)
+                  .map(([k, v]) => [k, Number(v) || 0])
+                  .filter(([, v]) => (v as number) > 0),
+              ),
+            );
             setSaved(true);
           }}
           className={`mt-3 w-full ${primary}`}
@@ -332,9 +374,27 @@ function BudgetsTab({ f }: { f: FinanceStore }) {
             ))}
         </ul>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <input aria-label="Income name" className={`${field} col-span-2`} value={inc.name} onChange={(e) => setInc({ ...inc, name: e.target.value })} />
-          <input aria-label="Income date" type="date" className={field} value={inc.date} onChange={(e) => setInc({ ...inc, date: e.target.value })} />
-          <input aria-label="Income amount" inputMode="decimal" placeholder="£" className={field} value={inc.amount} onChange={(e) => setInc({ ...inc, amount: e.target.value })} />
+          <input
+            aria-label="Income name"
+            className={`${field} col-span-2`}
+            value={inc.name}
+            onChange={(e) => setInc({ ...inc, name: e.target.value })}
+          />
+          <input
+            aria-label="Income date"
+            type="date"
+            className={field}
+            value={inc.date}
+            onChange={(e) => setInc({ ...inc, date: e.target.value })}
+          />
+          <input
+            aria-label="Income amount"
+            inputMode="decimal"
+            placeholder="£"
+            className={field}
+            value={inc.amount}
+            onChange={(e) => setInc({ ...inc, amount: e.target.value })}
+          />
         </div>
         <button
           disabled={!inc.name.trim() || !inc.date || !(Number(inc.amount) > 0)}
@@ -346,7 +406,9 @@ function BudgetsTab({ f }: { f: FinanceStore }) {
         >
           Add
         </button>
-        <p className="mt-2 text-xs text-ink-2">Your Student Finance account shows the dates and amounts of each instalment. Add summer lifeguard pay days here too.</p>
+        <p className="mt-2 text-xs text-ink-2">
+          Your Student Finance account shows the dates and amounts of each instalment. Add summer lifeguard pay days here too.
+        </p>
       </Card>
     </div>
   );
@@ -355,19 +417,41 @@ function BudgetsTab({ f }: { f: FinanceStore }) {
 // --- Accounts ---------------------------------------------------------------------------
 
 function AccountForm({ f, initial, onDone }: { f: FinanceStore; initial?: Account; onDone: () => void }) {
-  const [a, setA] = useState({ name: initial?.name ?? '', type: initial?.type ?? ('current' as AccountType), balance: initial ? String(initial.balance) : '' });
+  const [a, setA] = useState({
+    name: initial?.name ?? '',
+    type: initial?.type ?? ('current' as AccountType),
+    balance: initial ? String(initial.balance) : '',
+  });
   return (
     <div className="space-y-2 rounded-xl border border-line p-3 text-sm">
-      <input aria-label="Account name" className={`${field} w-full`} placeholder="e.g. Monzo, Lifetime ISA" value={a.name} onChange={(e) => setA({ ...a, name: e.target.value })} />
+      <input
+        aria-label="Account name"
+        className={`${field} w-full`}
+        placeholder="e.g. Monzo, Lifetime ISA"
+        value={a.name}
+        onChange={(e) => setA({ ...a, name: e.target.value })}
+      />
       <div className="flex gap-2">
-        <select aria-label="Account type" className={`${field} flex-1`} value={a.type} onChange={(e) => setA({ ...a, type: e.target.value as AccountType })}>
+        <select
+          aria-label="Account type"
+          className={`${field} flex-1`}
+          value={a.type}
+          onChange={(e) => setA({ ...a, type: e.target.value as AccountType })}
+        >
           {ACCOUNT_TYPES.map((t) => (
             <option key={t.id} value={t.id}>
               {t.label}
             </option>
           ))}
         </select>
-        <input aria-label="Balance" inputMode="decimal" placeholder="£" className={`${field} w-28`} value={a.balance} onChange={(e) => setA({ ...a, balance: e.target.value })} />
+        <input
+          aria-label="Balance"
+          inputMode="decimal"
+          placeholder="£"
+          className={`${field} w-28`}
+          value={a.balance}
+          onChange={(e) => setA({ ...a, balance: e.target.value })}
+        />
       </div>
       <div className="flex gap-2">
         {initial && (
@@ -387,7 +471,13 @@ function AccountForm({ f, initial, onDone }: { f: FinanceStore; initial?: Accoun
         <button
           disabled={!a.name.trim() || a.balance === '' || Number.isNaN(Number(a.balance))}
           onClick={async () => {
-            await f.saveAccount({ id: initial?.id ?? newId(), name: a.name.trim(), type: a.type, balance: Math.abs(Number(a.balance)), updatedAt: todayId() });
+            await f.saveAccount({
+              id: initial?.id ?? newId(),
+              name: a.name.trim(),
+              type: a.type,
+              balance: Math.abs(Number(a.balance)),
+              updatedAt: todayId(),
+            });
             onDone();
           }}
           className={`flex-[2] ${primary}`}
@@ -453,19 +543,7 @@ function FinanceScreen() {
   return (
     <>
       <PageHeader title="Finance" subtitle="Accounts, spending and budgets" />
-      <div role="tablist" className="mb-4 grid grid-cols-4 rounded-xl bg-surface-2 p-1 text-sm">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setParams(t.id === 'overview' ? {} : { tab: t.id }, { replace: true })}
-            className={`rounded-lg py-1.5 ${tab === t.id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={TABS} value={tab} onChange={(id) => setParams(id === 'overview' ? {} : { tab: id }, { replace: true })} />
       {!f.loaded ? (
         <p className="text-sm text-ink-2">Loading…</p>
       ) : tab === 'overview' ? (

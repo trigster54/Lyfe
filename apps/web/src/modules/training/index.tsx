@@ -1,3 +1,5 @@
+import { AskClaude } from '../../ui/AskClaude';
+import { trainingPrompt } from '../../lib/coach';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Dumbbell, Minus, Plus, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -26,8 +28,7 @@ import {
   type Template,
 } from './program';
 
-const PROGRAMME = 'training.programme';
-const SESSIONS = 'training.sessions';
+import { PROGRAMME, SESSIONS } from './keys';
 
 function useTraining() {
   const vault = useVault();
@@ -38,7 +39,9 @@ function useTraining() {
   const reload = useCallback(async () => {
     const [p, rows, cache] = await Promise.all([vault.get<Programme>(PROGRAMME, 'me'), vault.list<Session>(SESSIONS), getCache(vault)]);
     setProgramme(p);
-    setSessions(rows.map((r) => r.value).sort((a, b) => b.date.localeCompare(a.date) || (b.finishedAt ?? Infinity) - (a.finishedAt ?? Infinity)));
+    setSessions(
+      rows.map((r) => r.value).sort((a, b) => b.date.localeCompare(a.date) || (b.finishedAt ?? Infinity) - (a.finishedAt ?? Infinity)),
+    );
     const d = cache?.days[0];
     setRecovery(d?.date === today ? d.recovery : undefined);
   }, [vault, today]);
@@ -62,7 +65,12 @@ function startSession(day: DayTemplate, finished: Session[], today: string, reco
     dayId: day.id,
     dayName: day.name,
     recovery,
-    exercises: day.exercises.map((spec) => ({ name: spec.name, repMin: spec.repMin, repMax: spec.repMax, sets: suggest(spec, historyFor(spec.name, finished), recovery).sets })),
+    exercises: day.exercises.map((spec) => ({
+      name: spec.name,
+      repMin: spec.repMin,
+      repMax: spec.repMax,
+      sets: suggest(spec, historyFor(spec.name, finished), recovery).sets,
+    })),
   };
 }
 
@@ -131,7 +139,12 @@ function Setup({ initial, onSave, onCancel }: { initial?: Programme; onSave: (p:
 function Stepper({ label, value, step, onChange }: { label: string; value: number; step: number; onChange: (n: number) => void }) {
   return (
     <div className="flex items-center gap-1">
-      <button type="button" aria-label={`Less ${label}`} onClick={() => onChange(Math.max(0, Math.round((value - step) * 10) / 10))} className="rounded-md border border-line p-1">
+      <button
+        type="button"
+        aria-label={`Less ${label}`}
+        onClick={() => onChange(Math.max(0, Math.round((value - step) * 10) / 10))}
+        className="rounded-md border border-line p-1"
+      >
         <Minus className="size-3" />
       </button>
       <input
@@ -141,14 +154,31 @@ function Stepper({ label, value, step, onChange }: { label: string; value: numbe
         value={value}
         onChange={(e) => onChange(Number(e.target.value) || 0)}
       />
-      <button type="button" aria-label={`More ${label}`} onClick={() => onChange(Math.round((value + step) * 10) / 10)} className="rounded-md border border-line p-1">
+      <button
+        type="button"
+        aria-label={`More ${label}`}
+        onClick={() => onChange(Math.round((value + step) * 10) / 10)}
+        className="rounded-md border border-line p-1"
+      >
         <Plus className="size-3" />
       </button>
     </div>
   );
 }
 
-function Logger({ session, template, finished, vault, onDone }: { session: Session; template: Template; finished: Session[]; vault: Vault; onDone: () => void }) {
+function Logger({
+  session,
+  template,
+  finished,
+  vault,
+  onDone,
+}: {
+  session: Session;
+  template: Template;
+  finished: Session[];
+  vault: Vault;
+  onDone: () => void;
+}) {
   const [s, setS] = useState(session);
   const save = async (next: Session) => {
     setS(next);
@@ -168,7 +198,16 @@ function Logger({ session, template, finished, vault, onDone }: { session: Sessi
         const spec = specs.find((x) => x.name === e.name);
         const note = spec ? suggest(spec, historyFor(e.name, finished), s.recovery).note : '';
         return (
-          <Card key={e.name} title={e.name} tint="var(--train)" action={<span className="text-xs text-ink-2">{e.repMin}–{e.repMax} {/seconds/i.test(e.name) ? 'sec' : 'reps'}</span>}>
+          <Card
+            key={e.name}
+            title={e.name}
+            tint="var(--train)"
+            action={
+              <span className="text-xs text-ink-2">
+                {e.repMin}–{e.repMax} {/seconds/i.test(e.name) ? 'sec' : 'reps'}
+              </span>
+            }
+          >
             {note && <p className="-mt-1 mb-2 text-xs text-ink-2">{note}</p>}
             <ul className="space-y-1.5">
               {e.sets.map((set, si) => (
@@ -176,11 +215,21 @@ function Logger({ session, template, finished, vault, onDone }: { session: Sessi
                   <span className="w-5 text-xs text-ink-2">{si + 1}</span>
                   {(spec?.step ?? 1) > 0 && (
                     <>
-                      <Stepper label={`${e.name} set ${si + 1} kg`} value={set.weight} step={spec?.step || 2.5} onChange={(weight) => setSet(ei, si, { weight })} />
+                      <Stepper
+                        label={`${e.name} set ${si + 1} kg`}
+                        value={set.weight}
+                        step={spec?.step || 2.5}
+                        onChange={(weight) => setSet(ei, si, { weight })}
+                      />
                       <span className="text-xs text-ink-2">kg</span>
                     </>
                   )}
-                  <Stepper label={`${e.name} set ${si + 1} ${/seconds/i.test(e.name) ? 'seconds' : 'reps'}`} value={set.reps} step={1} onChange={(reps) => setSet(ei, si, { reps })} />
+                  <Stepper
+                    label={`${e.name} set ${si + 1} ${/seconds/i.test(e.name) ? 'seconds' : 'reps'}`}
+                    value={set.reps}
+                    step={1}
+                    onChange={(reps) => setSet(ei, si, { reps })}
+                  />
                   <button
                     type="button"
                     aria-label={`Done ${e.name} set ${si + 1}`}
@@ -194,7 +243,11 @@ function Logger({ session, template, finished, vault, onDone }: { session: Sessi
                                 ...x,
                                 // Ticking a set carries its weight to later sets still at 0.
                                 sets: x.sets.map((y, j) =>
-                                  j === si ? { ...y, done: !y.done } : j > si && !set.done && !y.done && y.weight === 0 ? { ...y, weight: set.weight } : y,
+                                  j === si
+                                    ? { ...y, done: !y.done }
+                                    : j > si && !set.done && !y.done && y.weight === 0
+                                      ? { ...y, weight: set.weight }
+                                      : y,
                                 ),
                               },
                         ),
@@ -211,7 +264,10 @@ function Logger({ session, template, finished, vault, onDone }: { session: Sessi
               type="button"
               onClick={() => {
                 const last = e.sets[e.sets.length - 1] ?? { weight: 0, reps: e.repMin };
-                save({ ...s, exercises: s.exercises.map((x, i) => (i === ei ? { ...x, sets: [...x.sets, { ...last, done: false }] } : x)) });
+                save({
+                  ...s,
+                  exercises: s.exercises.map((x, i) => (i === ei ? { ...x, sets: [...x.sets, { ...last, done: false }] } : x)),
+                });
               }}
               className="mt-2 text-xs text-train"
             >
@@ -300,13 +356,18 @@ function TrainingScreen() {
         <PageHeader title="Training" subtitle="Your club week and your coach" />
         <div className="space-y-4">
           <CoachCard recovery={recovery} />
+          <AskClaude label="Ask Claude to coach me" build={trainingPrompt} tint="var(--train)" />
           <ClubToday recovery={recovery} />
           <Card title="Gym strength (optional)" tint="var(--train)">
             <p className="text-sm text-ink-2">
-              Add one or two gym sessions a week alongside the pool to build muscle while you lose fat. Lyfe will plan the weights and adjust
-              them to your recovery.
+              Add one or two gym sessions a week alongside the pool to build muscle while you lose fat. Lyfe will plan the weights and
+              adjust them to your recovery.
             </p>
-            <button type="button" onClick={() => setEditing(true)} className="mt-3 w-full rounded-xl border border-train py-2.5 text-sm font-semibold">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="mt-3 w-full rounded-xl border border-train py-2.5 text-sm font-semibold"
+            >
               Add a gym programme
             </button>
           </Card>
@@ -325,6 +386,7 @@ function TrainingScreen() {
       <PageHeader title="Training" subtitle="Your club week and your coach" />
       <div className="space-y-4">
         <CoachCard recovery={recovery} />
+        <AskClaude label="Ask Claude to coach me" build={trainingPrompt} tint="var(--train)" />
         <ClubToday recovery={recovery} />
         <Card title={`Gym · ${doneToday ? 'done for today' : scheduled ? 'today' : 'not today'}`} tint="var(--train)">
           <div className="text-sm">
@@ -373,7 +435,8 @@ function TrainingScreen() {
               {finished.slice(0, 8).map((s) => (
                 <li key={s.id} className="flex justify-between py-1.5">
                   <span>
-                    {new Date(`${s.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {s.dayName}
+                    {new Date(`${s.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
+                    {s.dayName}
                   </span>
                   <span className="text-ink-2">{Math.round(volume(s)).toLocaleString('en-GB')} kg</span>
                 </li>
@@ -414,7 +477,11 @@ function TrainingCard() {
                 <span>
                   <b>{s.name}</b> <span className="text-ink-2">{timeRange(s)}</span>
                 </span>
-                {l && <span className="text-xs text-ink-2">{l.status === 'done' ? 'Done' : l.status === 'missed' ? 'Missed' : 'Cancelled'}</span>}
+                {l && (
+                  <span className="text-xs text-ink-2">
+                    {l.status === 'done' ? 'Done' : l.status === 'missed' ? 'Missed' : 'Cancelled'}
+                  </span>
+                )}
               </div>
             );
           })
@@ -426,7 +493,11 @@ function TrainingCard() {
             Gym: <b>{nextDay(template!, finished).name}</b>
           </div>
         )}
-        {b && <div className="text-xs text-ink-2">{COACH[b].title}: recovery {recovery}%</div>}
+        {b && (
+          <div className="text-xs text-ink-2">
+            {COACH[b].title}: recovery {recovery}%
+          </div>
+        )}
       </Link>
     </Card>
   );

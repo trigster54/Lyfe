@@ -61,8 +61,60 @@ export class Vault {
   }
 
   async delete(collection: string, id: string): Promise<void> {
-    await (await db()).delete('records', ctx(collection, id));
+    const d = await db();
+    await d.delete('records', ctx(collection, id));
+    // Remember the deletion so sync can pass it on to other devices.
+    const t = ((await d.get('meta', 'tombstones')) as Tombstones | undefined) ?? {};
+    t[ctx(collection, id)] = { collection, id, at: Date.now() };
+    await d.put('meta', t, 'tombstones');
   }
+}
+
+// --- Raw access for sync (ciphertext only, never decrypted here) ---------------------
+
+export type Tombstones = Record<string, { collection: string; id: string; at: number }>;
+export type RawRecord = StoredRecord;
+
+export async function changedSince(t: number): Promise<RawRecord[]> {
+  return (await (await db()).getAll('records')).filter((r) => r.updatedAt > t);
+}
+
+export async function getTombstones(): Promise<Tombstones> {
+  return ((await (await db()).get('meta', 'tombstones')) as Tombstones | undefined) ?? {};
+}
+
+export async function clearTombstones(keys: string[]): Promise<void> {
+  const d = await db();
+  const t = await getTombstones();
+  for (const k of keys) delete t[k];
+  await d.put('meta', t, 'tombstones');
+}
+
+export async function getMeta<T>(key: string): Promise<T | undefined> {
+  return (await (await db()).get('meta', key)) as T | undefined;
+}
+
+export async function setMeta(key: string, value: unknown): Promise<void> {
+  await (await db()).put('meta', value, key);
+}
+
+/** Applies records from another device, newest write wins. Returns how many changed here. */
+export async function applyRemote(recs: (Omit<RawRecord, 'iv' | 'ct'> & { iv?: string; ct?: string; deleted?: boolean })[]): Promise<number> {
+  const d = await db();
+  let changed = 0;
+  for (const r of recs) {
+    const local = await d.get('records', r.key);
+    if (r.deleted) {
+      if (local && local.updatedAt <= r.updatedAt) {
+        await d.delete('records', r.key);
+        changed++;
+      }
+    } else if (!local || local.updatedAt < r.updatedAt) {
+      await d.put('records', { key: r.key, collection: r.collection, id: r.id, updatedAt: r.updatedAt, iv: r.iv!, ct: r.ct! });
+      changed++;
+    }
+  }
+  return changed;
 }
 
 /** Erase everything on this device. */

@@ -1,7 +1,8 @@
 // Lyfe backend: a tiny Cloudflare Worker that
 //  1. runs the WHOOP OAuth sign-in (it holds the client secret),
 //  2. proxies read-only WHOOP API calls for the app, refreshing tokens as needed,
-//  3. receives WHOOP webhooks and queues "something changed" events for the app.
+//  3. receives WHOOP webhooks and queues "something changed" events for the app,
+//  4. relays end-to-end encrypted sync between your devices (ciphertext only).
 // It stores WHOOP tokens and event ids only, never your health records.
 
 import { Hono } from 'hono';
@@ -24,6 +25,7 @@ export interface Env {
   WHOOP_CLIENT_SECRET: string;
   WHOOP_REDIRECT_URI: string;
   APP_ORIGIN: string;
+  SYNC: DurableObjectNamespace;
 }
 
 const K = {
@@ -188,7 +190,17 @@ export function createApp(fetchFn: typeof fetch = (...a) => fetch(...a)) {
     return c.body(null, 204);
   });
 
+  // 6. Encrypted sync between devices. Each group is one Durable Object holding
+  // ciphertext only; the bearer token (kept inside the app's encrypted vault) guards it.
+  app.on(['GET', 'POST'], '/sync/:group/:op{push|pull}', async (c) => {
+    const group = c.req.param('group');
+    if (!/^[A-Za-z0-9_-]{22,64}$/.test(group)) return c.json({ error: 'bad group' }, 400);
+    const stub = c.env.SYNC.get(c.env.SYNC.idFromName(group));
+    return stub.fetch(c.req.raw);
+  });
+
   return app;
 }
 
+export { SyncRoom } from './sync';
 export default createApp();

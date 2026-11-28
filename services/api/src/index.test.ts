@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createApp, type Env } from './index';
+import { SyncRoom } from './sync';
 import { webhookSignature } from './whoop';
 
 class MemKV {
@@ -10,6 +11,26 @@ class MemKV {
   async list({ prefix }: { prefix: string }) {
     return { keys: [...this.m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) };
   }
+}
+
+function fakeSyncNamespace() {
+  const rooms = new Map<string, SyncRoom>();
+  const mem = () => {
+    const m = new Map<string, unknown>();
+    return {
+      get: async (k: string) => m.get(k),
+      put: async (e: Record<string, unknown>) => void Object.entries(e).forEach(([k, v]) => m.set(k, v)),
+      list: async ({ prefix, start, limit }: { prefix: string; start?: string; limit?: number }) =>
+        new Map([...m.keys()].filter((k) => k.startsWith(prefix) && (!start || k >= start)).sort().slice(0, limit).map((k) => [k, m.get(k)])),
+    };
+  };
+  return {
+    idFromName: (n: string) => n,
+    get: (id: string) => {
+      if (!rooms.has(id)) rooms.set(id, new SyncRoom({ storage: mem() as never }));
+      return rooms.get(id)!;
+    },
+  } as unknown as DurableObjectNamespace;
 }
 
 function setup() {
@@ -31,6 +52,7 @@ function setup() {
     WHOOP_CLIENT_SECRET: 'secret',
     WHOOP_REDIRECT_URI: 'https://api.test/auth/whoop/callback',
     APP_ORIGIN: 'https://app.test',
+    SYNC: fakeSyncNamespace(),
   };
   return { app: createApp(fakeFetch), env, kv, calls };
 }
@@ -112,5 +134,24 @@ describe('api', () => {
     const auth = { method: 'POST', headers: { Authorization: `Bearer ${session}` } };
     expect(await (await s.app.request('/whoop-events/drain', auth, s.env)).json()).toEqual({ events: [{ type: 'sleep.updated', id: 'abc' }] });
     expect(await (await s.app.request('/whoop-events/drain', auth, s.env)).json()).toEqual({ events: [] });
+  });
+});
+
+describe('sync route', () => {
+  it('routes to a group and keeps groups apart', async () => {
+    const s = setup();
+    const token = 't'.repeat(43);
+    const rec = { key: 'c:a', collection: 'c', id: 'a', updatedAt: 1, iv: 'iv', ct: 'ct' };
+    const push = await s.app.request(
+      '/sync/group-aaaaaaaaaaaaaaaaaaaaaa/push',
+      { method: 'POST', body: JSON.stringify({ records: [rec] }), headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } },
+      s.env,
+    );
+    expect(push.status).toBe(200);
+    const pull = await s.app.request('/sync/group-aaaaaaaaaaaaaaaaaaaaaa/pull?since=0', { headers: { Authorization: `Bearer ${token}` } }, s.env);
+    expect(((await pull.json()) as { records: unknown[] }).records).toHaveLength(1);
+    const other = await s.app.request('/sync/group-bbbbbbbbbbbbbbbbbbbbbb/pull?since=0', { headers: { Authorization: `Bearer ${token}` } }, s.env);
+    expect(((await other.json()) as { records: unknown[] }).records).toHaveLength(0);
+    expect((await s.app.request('/sync/bad/pull', {}, s.env)).status).toBe(400);
   });
 });

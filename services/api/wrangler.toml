@@ -7,6 +7,16 @@ compatibility_date = "2026-11-01"
 binding = "LYFE_KV"
 id = "e73d0c0fef914b4fa710ab237a3eeca5"
 
+# End-to-end encrypted sync. SQLite-backed Durable Objects are on the free plan
+# and are created automatically on deploy; nothing to set up in the dashboard.
+[[durable_objects.bindings]]
+name = "SYNC"
+class_name = "SyncRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SyncRoom"]
+
 [vars]
 APP_ORIGIN = "https://lyfe.sam-ad1.workers.dev"
 WHOOP_REDIRECT_URI = "https://lyfe-api.sam-ad1.workers.dev/auth/whoop/callback"

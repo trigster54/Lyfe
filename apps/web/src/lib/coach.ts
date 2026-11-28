@@ -141,3 +141,40 @@ export async function nutritionPrompt(v: Vault): Promise<string> {
     .join('\n')
     .trim();
 }
+
+/** A short "how should today go" prompt for the Daily outlook banner. No PTSD or finance data. */
+export async function dailyPrompt(v: Vault): Promise<string> {
+  const today = todayId();
+  const [cache, club, logs, profile, day] = await Promise.all([
+    getCache(v),
+    v.get<ClubSession[]>(CLUB, 'schedule'),
+    v.list<ClubLog>(CLUB_LOG),
+    v.get<Profile>(PROFILE, 'me'),
+    getDay(v, today),
+  ]);
+  const days = cache?.days ?? [];
+  const t = profile ? computeTargets(profile, days, today) : undefined;
+  const eaten = totals(day.entries);
+  const sessions = sessionsOn(club ?? DEFAULT_CLUB, today).map((s) => {
+    const l = logs.find((r) => r.id === `${today}:${s.id}`)?.value;
+    return `- ${s.start}–${s.end} ${s.name}${l ? ` (${l.status})` : ''}`;
+  });
+  return [
+    'Give me a short outlook for today: how hard to push, what to eat around training, and one thing to focus on. Keep it to a few bullet points.',
+    '',
+    ABOUT,
+    profile ? `Goal: ${GOAL[profile.goal]}.` : '',
+    '',
+    ...whoopLines(days).slice(0, 4),
+    '',
+    'Club sessions today:',
+    ...(sessions.length ? sessions : ['- none']),
+    '',
+    t
+      ? `Food targets today: ${t.kcal} kcal, ${t.protein} g protein. Eaten so far: ${Math.round(eaten.kcal)} kcal, ${Math.round(eaten.protein)} g protein.`
+      : '',
+  ]
+    .filter((l, i, a) => l !== '' || (i > 0 && a[i - 1] !== ''))
+    .join('\n')
+    .trim();
+}

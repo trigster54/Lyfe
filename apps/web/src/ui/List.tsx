@@ -6,8 +6,8 @@ import { ChevronRight } from 'lucide-react';
 export function List({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section>
-      {title && <h2 className="label mb-2 px-1">{title}</h2>}
-      <div className="overflow-hidden rounded-2xl bg-surface [&>*+*]:border-t [&>*+*]:border-white/[0.06]">{children}</div>
+      {title && <h2 className="caps mb-2 px-1 text-ink-2">{title}</h2>}
+      <div className="overflow-hidden panel [&>*+*]:border-t [&>*+*]:border-white/[0.06]">{children}</div>
     </section>
   );
 }

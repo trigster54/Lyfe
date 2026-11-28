@@ -10,7 +10,7 @@ import { ProfileForm } from './ProfileForm';
 import { MEALS, addEntry, getDay, getProfile, mealForNow, removeEntry, totals, type DayLog } from './store';
 import { computeTargets, suggestions, type Profile, type Targets, type Totals } from './targets';
 
-const GOAL_LABEL = { cut: 'losing fat', maintain: 'maintaining', bulk: 'building muscle' } as const;
+const GOAL_LABEL = { cut: 'losing fat', recomp: 'losing fat and building muscle', maintain: 'maintaining', bulk: 'building muscle' } as const;
 
 /** Loads profile, today's log and WHOOP days, and derives targets. */
 function useNutrition() {

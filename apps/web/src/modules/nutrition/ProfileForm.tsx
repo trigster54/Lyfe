@@ -8,6 +8,7 @@ import type { Goal, Profile } from './targets';
 const input = 'w-full rounded-xl border border-line bg-surface-2 px-3 py-2 outline-none focus:border-food';
 const GOALS: { id: Goal; label: string; hint: string }[] = [
   { id: 'cut', label: 'Lose fat', hint: '15% under your burn' },
+  { id: 'recomp', label: 'Lose fat, build muscle', hint: '10% under, high protein' },
   { id: 'maintain', label: 'Maintain', hint: 'Match your burn' },
   { id: 'bulk', label: 'Build muscle', hint: '10% over your burn' },
 ];
@@ -29,7 +30,7 @@ export function ProfileForm({ initial, onSaved, onCancel }: { initial?: Profile;
     <Card title={initial ? 'Your nutrition profile' : 'Set up nutrition'} tint="var(--food)">
       <div className="space-y-3 text-sm">
         {!initial && <p className="text-ink-2">A few details so your targets fit you. Everything stays encrypted on this device.</p>}
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           {GOALS.map((g) => (
             <button
               key={g.id}

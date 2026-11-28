@@ -38,7 +38,7 @@ pnpm build
 
 ## Deploy (free tiers)
 
-1. **App:** Cloudflare Pages, build command `pnpm --filter @lyfe/web build`, output `apps/web/dist`.
+1. **App:** Cloudflare Workers connected to this repo. Build command `pnpm run build`, deploy command `npx wrangler deploy` (uses the root `wrangler.jsonc`, which serves `apps/web/dist`).
 2. **API:** in `services/api`:
    ```sh
    npx wrangler kv namespace create LYFE_KV   # put the id in wrangler.toml

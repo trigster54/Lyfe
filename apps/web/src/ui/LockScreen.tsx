@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Lock } from 'lucide-react';
 import { useSession } from '../core/session';
+import { RestoreForm } from './BackupCard';
 
 const MIN_LENGTH = 6;
 
@@ -11,6 +12,7 @@ export function LockScreen() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -74,6 +76,15 @@ export function LockScreen() {
         >
           {busy ? 'Working…' : isNew ? 'Create passcode' : 'Unlock'}
         </button>
+        {restoring ? (
+          <div className="rounded-2xl border border-line bg-surface p-3">
+            <RestoreForm warn={!isNew} onCancel={() => setRestoring(false)} />
+          </div>
+        ) : (
+          <button type="button" onClick={() => setRestoring(true)} className="block w-full pt-2 text-sm text-ink-2 underline">
+            {isNew ? 'Restore from a backup instead' : 'Restore from a backup'}
+          </button>
+        )}
         <a href="/help" className="block pt-2 text-sm text-health underline">
           Need support right now?
         </a>

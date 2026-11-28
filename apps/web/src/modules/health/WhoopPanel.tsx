@@ -1,3 +1,4 @@
+import { Dial } from '../../ui/Dial';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useVault } from '../../core/session';
@@ -101,27 +102,13 @@ function Stat({ label, value, unit }: { label: string; value?: number; unit?: st
 }
 
 export function RecoveryRing({ value, size = 88 }: { value?: number; size?: number }) {
-  const r = size / 2 - 7;
-  const c = 2 * Math.PI * r;
   const colour = value != null ? BAND_COLOUR[recoveryBand(value)] : 'var(--line)';
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Recovery ${value ?? 'unknown'}%`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth="8" />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke={colour}
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeDasharray={`${((value ?? 0) / 100) * c} ${c}`}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
-      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fontSize={size / 4} fontWeight="700" fill="var(--ink)">
+    <Dial pct={value != null ? value / 100 : null} colour={colour} size={size} label={`Recovery ${value ?? 'unknown'}%`}>
+      <span className="num font-extrabold" style={{ fontSize: size / 4 }}>
         {value != null ? `${value}%` : '–'}
-      </text>
-    </svg>
+      </span>
+    </Dial>
   );
 }
 
@@ -133,7 +120,10 @@ function WeekBars({ days }: { days: WhoopDay[] }) {
         <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
           <div
             className="w-full rounded-md"
-            style={{ height: `${Math.max(4, ((d.recovery ?? 0) / 100) * 56)}px`, background: d.recovery != null ? BAND_COLOUR[recoveryBand(d.recovery)] : 'var(--line)' }}
+            style={{
+              height: `${Math.max(4, ((d.recovery ?? 0) / 100) * 56)}px`,
+              background: d.recovery != null ? BAND_COLOUR[recoveryBand(d.recovery)] : 'var(--line)',
+            }}
             title={`${d.date}: ${d.recovery ?? '–'}%`}
           />
           <span className="text-[10px] text-ink-2">{new Date(d.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'narrow' })}</span>
@@ -148,7 +138,12 @@ export function WhoopPanel() {
   const [busy, setBusy] = useState(false);
   const today = cache?.days[0];
 
-  if (state === 'loading') return <Card title="WHOOP" tint="var(--health)"><p className="text-sm text-ink-2">Loading…</p></Card>;
+  if (state === 'loading')
+    return (
+      <Card title="WHOOP" tint="var(--health)">
+        <p className="text-sm text-ink-2">Loading…</p>
+      </Card>
+    );
 
   if (state !== 'connected') {
     return (
@@ -202,7 +197,9 @@ export function WhoopPanel() {
       )}
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       <div className="mt-3 flex justify-between text-xs text-ink-2">
-        <span>{cache ? `Updated ${new Date(cache.syncedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+        <span>
+          {cache ? `Updated ${new Date(cache.syncedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}
+        </span>
         <button
           onClick={async () => {
             await disconnect(vault);

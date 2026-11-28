@@ -4,6 +4,7 @@ import type { LyfeModule } from '../../core/modules';
 import { prettyDate } from '../../lib/date';
 import { Card, PageHeader } from '../../ui/Card';
 import { modules } from '../index';
+import { TodayDials } from './TodayDials';
 
 function greeting(h = new Date().getHours()) {
   return h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
@@ -16,6 +17,7 @@ function OverviewScreen() {
     <>
       <PageHeader title={greeting()} subtitle={prettyDate()} />
       <div className="grid gap-4 md:grid-cols-2">
+        <TodayDials />
         <BackupNudge />
         {cards.map((m) => {
           const C = m.OverviewCard!;

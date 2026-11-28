@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 
 export function Card({ title, tint, children, action }: { title: string; tint?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4">
-      <header className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-2">
-          {tint && <span className="size-2 rounded-full" style={{ background: tint }} />}
+    <section className="rounded-3xl bg-surface p-5 ring-1 ring-white/[0.04]">
+      <header className="mb-4 flex min-h-5 items-center justify-between gap-2">
+        <h2 className="label flex items-center gap-2">
+          {tint && <span className="size-1.5 rounded-full" style={{ background: tint, boxShadow: `0 0 8px ${tint}` }} />}
           {title}
         </h2>
         {action}
@@ -17,9 +17,9 @@ export function Card({ title, tint, children, action }: { title: string; tint?: 
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <header className="mb-5">
-      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-ink-2">{subtitle}</p>}
+    <header className="mb-6">
+      {subtitle && <p className="label mb-1">{subtitle}</p>}
+      <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">{title}</h1>
     </header>
   );
 }

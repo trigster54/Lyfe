@@ -1,3 +1,4 @@
+import { Tabs } from '../../ui/Tabs';
 import { useRef, useState } from 'react';
 import { CalendarDays, GraduationCap, Plus, Trash2, Upload } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -40,7 +41,8 @@ function ClassRow({ st, slot, date }: { st: AcademicStore; slot: Slot; date: str
   const v = st.attendance[key];
   const now = new Date().toTimeString().slice(0, 5);
   const started = date < todayId() || slot.start <= now;
-  const btn = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs ${on ? 'border-study bg-study/20 font-semibold' : 'border-line text-ink-2'}`;
+  const btn = (on: boolean) =>
+    `rounded-full border px-2.5 py-0.5 text-xs ${on ? 'border-study bg-study/20 font-semibold' : 'border-line text-ink-2'}`;
   const mark = (a: Attendance) => st.setAttendance(key, v === a ? null : a);
   return (
     <li className="flex gap-3 py-2">
@@ -82,7 +84,9 @@ function Deadlines({ st, limit }: { st: AcademicStore; limit?: number }) {
             <span className="truncate">
               <b>{courseOf(st, a.courseId)?.code}</b> {a.name}
             </span>
-            <span className={`shrink-0 text-xs ${a.daysLeft <= 2 ? 'font-semibold text-danger' : 'text-ink-2'}`}>{dueLabel(a.daysLeft)}</span>
+            <span className={`shrink-0 text-xs ${a.daysLeft <= 2 ? 'font-semibold text-danger' : 'text-ink-2'}`}>
+              {dueLabel(a.daysLeft)}
+            </span>
           </li>
         ))}
       </ul>
@@ -134,12 +138,25 @@ function TodayTab({ st }: { st: AcademicStore }) {
 // --- Timetable -------------------------------------------------------------------------
 
 function SlotForm({ st, onDone }: { st: AcademicStore; onDone: () => void }) {
-  const [s, setS] = useState<Slot>({ id: newId(), courseId: st.courses[0]?.id, title: '', type: 'Lecture', weekday: 0, start: '09:00', end: '10:00' });
+  const [s, setS] = useState<Slot>({
+    id: newId(),
+    courseId: st.courses[0]?.id,
+    title: '',
+    type: 'Lecture',
+    weekday: 0,
+    start: '09:00',
+    end: '10:00',
+  });
   const set = (p: Partial<Slot>) => setS({ ...s, ...p });
   return (
     <div className="space-y-2 rounded-xl border border-line p-3 text-sm">
       <div className="grid grid-cols-2 gap-2">
-        <select aria-label="Module" className={field} value={s.courseId ?? ''} onChange={(e) => set({ courseId: e.target.value || undefined })}>
+        <select
+          aria-label="Module"
+          className={field}
+          value={s.courseId ?? ''}
+          onChange={(e) => set({ courseId: e.target.value || undefined })}
+        >
           <option value="">No module</option>
           {st.courses.map((c) => (
             <option key={c.id} value={c.id}>
@@ -159,11 +176,25 @@ function SlotForm({ st, onDone }: { st: AcademicStore; onDone: () => void }) {
             </option>
           ))}
         </select>
-        <input aria-label="Room" className={field} placeholder="Room" value={s.room ?? ''} onChange={(e) => set({ room: e.target.value || undefined })} />
+        <input
+          aria-label="Room"
+          className={field}
+          placeholder="Room"
+          value={s.room ?? ''}
+          onChange={(e) => set({ room: e.target.value || undefined })}
+        />
         <input aria-label="Start" type="time" className={field} value={s.start} onChange={(e) => set({ start: e.target.value })} />
         <input aria-label="End" type="time" className={field} value={s.end} onChange={(e) => set({ end: e.target.value })} />
       </div>
-      {!s.courseId && <input aria-label="Title" className={`${field} w-full`} placeholder="Title" value={s.title} onChange={(e) => set({ title: e.target.value })} />}
+      {!s.courseId && (
+        <input
+          aria-label="Title"
+          className={`${field} w-full`}
+          placeholder="Title"
+          value={s.title}
+          onChange={(e) => set({ title: e.target.value })}
+        />
+      )}
       <div className="flex gap-2">
         <button onClick={onDone} className="flex-1 rounded-xl border border-line py-2">
           Cancel
@@ -214,7 +245,10 @@ function ImportIcs({ st }: { st: AcademicStore }) {
 
 function TimetableTab({ st }: { st: AcademicStore }) {
   const [adding, setAdding] = useState(false);
-  const days = WEEKDAYS.map((d, i) => ({ d, slots: st.slots.filter((s) => !s.date && s.weekday === i).sort((a, b) => a.start.localeCompare(b.start)) }));
+  const days = WEEKDAYS.map((d, i) => ({
+    d,
+    slots: st.slots.filter((s) => !s.date && s.weekday === i).sort((a, b) => a.start.localeCompare(b.start)),
+  }));
   const oneOffs = st.slots.filter((s) => s.date && s.date >= todayId()).sort((a, b) => a.date!.localeCompare(b.date!));
   return (
     <div className="space-y-4">
@@ -267,8 +301,8 @@ function TimetableTab({ st }: { st: AcademicStore }) {
       )}
       <ImportIcs st={st} />
       <p className="text-center text-xs text-ink-2">
-        If Loughborough's web timetable offers a calendar download or subscription, save the .ics file and import it here. Weekly repeats are
-        grouped automatically.
+        If Loughborough's web timetable offers a calendar download or subscription, save the .ics file and import it here. Weekly repeats
+        are grouped automatically.
       </p>
     </div>
   );
@@ -277,19 +311,45 @@ function TimetableTab({ st }: { st: AcademicStore }) {
 // --- Modules and grades ---------------------------------------------------------------------
 
 function CourseForm({ st, initial, onDone }: { st: AcademicStore; initial?: Course; onDone: () => void }) {
-  const [c, setC] = useState<Course>(initial ?? { id: newId(), code: '', name: '', credits: 20, colour: COLOURS[st.courses.length % COLOURS.length]! });
+  const [c, setC] = useState<Course>(
+    initial ?? { id: newId(), code: '', name: '', credits: 20, colour: COLOURS[st.courses.length % COLOURS.length]! },
+  );
   return (
     <div className="space-y-2 rounded-xl border border-line p-3 text-sm">
       <div className="grid grid-cols-3 gap-2">
-        <input aria-label="Module code" className={field} placeholder="Code" value={c.code} onChange={(e) => setC({ ...c, code: e.target.value.toUpperCase() })} />
-        <input aria-label="Module name" className={`${field} col-span-2`} placeholder="Module name" value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
+        <input
+          aria-label="Module code"
+          className={field}
+          placeholder="Code"
+          value={c.code}
+          onChange={(e) => setC({ ...c, code: e.target.value.toUpperCase() })}
+        />
+        <input
+          aria-label="Module name"
+          className={`${field} col-span-2`}
+          placeholder="Module name"
+          value={c.name}
+          onChange={(e) => setC({ ...c, name: e.target.value })}
+        />
       </div>
       <label className="flex items-center gap-2">
         Credits
-        <input aria-label="Credits" inputMode="numeric" className={`${field} w-20`} value={c.credits} onChange={(e) => setC({ ...c, credits: Number(e.target.value) || 0 })} />
+        <input
+          aria-label="Credits"
+          inputMode="numeric"
+          className={`${field} w-20`}
+          value={c.credits}
+          onChange={(e) => setC({ ...c, credits: Number(e.target.value) || 0 })}
+        />
         <span className="ml-auto flex gap-1">
           {COLOURS.map((col) => (
-            <button key={col} aria-label={`Colour ${col}`} onClick={() => setC({ ...c, colour: col })} className={`size-5 rounded-full ${c.colour === col ? 'ring-2 ring-ink' : ''}`} style={{ background: col }} />
+            <button
+              key={col}
+              aria-label={`Colour ${col}`}
+              onClick={() => setC({ ...c, colour: col })}
+              className={`size-5 rounded-full ${c.colour === col ? 'ring-2 ring-ink' : ''}`}
+              style={{ background: col }}
+            />
           ))}
         </span>
       </label>
@@ -351,10 +411,29 @@ function AddAssessment({ st, course }: { st: AcademicStore; course: Course }) {
     );
   return (
     <div className="mt-2 space-y-2 text-sm">
-      <input aria-label="Assessment name" className={`${field} w-full`} placeholder="e.g. Lab report 1, January exam" value={a.name} onChange={(e) => setA({ ...a, name: e.target.value })} />
+      <input
+        aria-label="Assessment name"
+        className={`${field} w-full`}
+        placeholder="e.g. Lab report 1, January exam"
+        value={a.name}
+        onChange={(e) => setA({ ...a, name: e.target.value })}
+      />
       <div className="flex gap-2">
-        <input aria-label="Weight" inputMode="decimal" className={`${field} w-24`} placeholder="Weight %" value={a.weight} onChange={(e) => setA({ ...a, weight: e.target.value })} />
-        <input aria-label="Due date" type="date" className={`${field} flex-1`} value={a.due} onChange={(e) => setA({ ...a, due: e.target.value })} />
+        <input
+          aria-label="Weight"
+          inputMode="decimal"
+          className={`${field} w-24`}
+          placeholder="Weight %"
+          value={a.weight}
+          onChange={(e) => setA({ ...a, weight: e.target.value })}
+        />
+        <input
+          aria-label="Due date"
+          type="date"
+          className={`${field} flex-1`}
+          value={a.due}
+          onChange={(e) => setA({ ...a, due: e.target.value })}
+        />
       </div>
       <div className="flex gap-2">
         <button onClick={() => setOpen(false)} className="flex-1 rounded-xl border border-line py-2">
@@ -363,7 +442,13 @@ function AddAssessment({ st, course }: { st: AcademicStore; course: Course }) {
         <button
           disabled={!a.name.trim() || !(Number(a.weight) > 0)}
           onClick={async () => {
-            await st.saveAssessment({ id: newId(), courseId: course.id, name: a.name.trim(), weight: Number(a.weight), due: a.due || undefined });
+            await st.saveAssessment({
+              id: newId(),
+              courseId: course.id,
+              name: a.name.trim(),
+              weight: Number(a.weight),
+              due: a.due || undefined,
+            });
             setA({ name: '', weight: '', due: '' });
             setOpen(false);
           }}
@@ -408,7 +493,11 @@ function CourseCard({ st, c }: { st: AcademicStore; c: Course }) {
       </div>
       {need != null && covered > 0 && (
         <p className="mb-2 text-xs text-ink-2">
-          {need <= 0 ? `You've already banked ${target}% overall.` : need > 100 ? `${target}% is out of reach now, but every mark still counts.` : `Average ${need}% on what's left to finish on ${target}%.`}
+          {need <= 0
+            ? `You've already banked ${target}% overall.`
+            : need > 100
+              ? `${target}% is out of reach now, but every mark still counts.`
+              : `Average ${need}% on what's left to finish on ${target}%.`}
         </p>
       )}
       {totalWeight > 0 && totalWeight !== 100 && <p className="mb-2 text-xs text-danger">Weights add up to {totalWeight}%, not 100%.</p>}
@@ -437,23 +526,44 @@ function ModulesTab({ st }: { st: AcademicStore }) {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
-          <select aria-label="Stage" className={field} value={s.stage} onChange={(e) => st.saveSettings({ ...s, stage: e.target.value as typeof s.stage })}>
+          <select
+            aria-label="Stage"
+            className={field}
+            value={s.stage}
+            onChange={(e) => st.saveSettings({ ...s, stage: e.target.value as typeof s.stage })}
+          >
             <option value="foundation">Foundation year</option>
             <option value="degree">Counts to degree</option>
           </select>
           {s.stage === 'foundation' && (
             <label className="flex items-center gap-1">
               Pass mark
-              <input aria-label="Pass mark" inputMode="numeric" className={`${field} w-14`} defaultValue={s.passMark} onBlur={(e) => st.saveSettings({ ...s, passMark: Number(e.target.value) || 40 })} />%
+              <input
+                aria-label="Pass mark"
+                inputMode="numeric"
+                className={`${field} w-14`}
+                defaultValue={s.passMark}
+                onBlur={(e) => st.saveSettings({ ...s, passMark: Number(e.target.value) || 40 })}
+              />
+              %
             </label>
           )}
           <label className="flex items-center gap-1">
             Aim
-            <input aria-label="Target mark" inputMode="numeric" className={`${field} w-14`} defaultValue={s.target} onBlur={(e) => st.saveSettings({ ...s, target: Number(e.target.value) || 70 })} />%
+            <input
+              aria-label="Target mark"
+              inputMode="numeric"
+              className={`${field} w-14`}
+              defaultValue={s.target}
+              onBlur={(e) => st.saveSettings({ ...s, target: Number(e.target.value) || 70 })}
+            />
+            %
           </label>
         </div>
         {s.stage === 'foundation' && (
-          <p className="mt-2 text-xs text-ink-2">Check your programme handbook for the exact mark you need to progress to Mechanical Engineering, and set it above.</p>
+          <p className="mt-2 text-xs text-ink-2">
+            Check your programme handbook for the exact mark you need to progress to Mechanical Engineering, and set it above.
+          </p>
         )}
       </Card>
       {st.courses.map((c) => (
@@ -488,19 +598,7 @@ function AcademicScreen() {
   return (
     <>
       <PageHeader title="Academic" subtitle="Lectures, deadlines and grades" />
-      <div role="tablist" className="mb-4 grid grid-cols-3 rounded-xl bg-surface-2 p-1 text-sm">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setParams({ tab: t.id }, { replace: true })}
-            className={`rounded-lg py-1.5 ${tab === t.id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={TABS} value={tab} onChange={(id) => setParams({ tab: id }, { replace: true })} />
       {!st.loaded ? (
         <p className="text-sm text-ink-2">Loading…</p>
       ) : tab === 'today' ? (
@@ -531,7 +629,8 @@ function AcademicCard() {
           <div className="flex items-center gap-2">
             <CalendarDays className="size-4 text-study" />
             <span>
-              {next.start <= now ? 'Now' : `Next at ${next.start}`}: <b>{courseOf(st, next.courseId)?.code ?? next.title}</b> {next.type.toLowerCase()}
+              {next.start <= now ? 'Now' : `Next at ${next.start}`}: <b>{courseOf(st, next.courseId)?.code ?? next.title}</b>{' '}
+              {next.type.toLowerCase()}
               {next.room && <span className="text-ink-2"> · {next.room}</span>}
             </span>
           </div>
@@ -543,7 +642,9 @@ function AcademicCard() {
             <span className="truncate">
               <b>{courseOf(st, a.courseId)?.code}</b> {a.name}
             </span>
-            <span className={`shrink-0 text-xs ${a.daysLeft <= 2 ? 'font-semibold text-danger' : 'text-ink-2'}`}>{dueLabel(a.daysLeft)}</span>
+            <span className={`shrink-0 text-xs ${a.daysLeft <= 2 ? 'font-semibold text-danger' : 'text-ink-2'}`}>
+              {dueLabel(a.daysLeft)}
+            </span>
           </div>
         ))}
       </Link>

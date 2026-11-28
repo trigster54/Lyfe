@@ -37,7 +37,7 @@ export interface DayLog {
   entries: Entry[];
 }
 
-const PROFILE = 'nutrition.profile';
+export const PROFILE = 'nutrition.profile';
 const LOG = 'nutrition.log';
 const RECENT = 'nutrition.recent';
 

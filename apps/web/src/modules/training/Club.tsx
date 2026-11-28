@@ -4,11 +4,23 @@ import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
 import { Card } from '../../ui/Card';
 import { addDays } from '../nutrition/pantry';
-import { KINDS, acwr, clubAdvice, load, loadAdvice, loadOver, logKey, minutesBetween, sessionsOn, DEFAULT_CLUB, type ClubLog, type ClubSession } from './club';
+import {
+  KINDS,
+  acwr,
+  clubAdvice,
+  load,
+  loadAdvice,
+  loadOver,
+  logKey,
+  minutesBetween,
+  sessionsOn,
+  DEFAULT_CLUB,
+  type ClubLog,
+  type ClubSession,
+} from './club';
 import { WEEKDAYS, band } from './program';
 
-const CLUB = 'training.club';
-const CLUB_LOG = 'training.clublog';
+import { CLUB, CLUB_LOG } from './keys';
 
 export function useClub() {
   const vault = useVault();
@@ -45,9 +57,22 @@ const to12 = (t: string) => {
 };
 export const timeRange = (s: ClubSession) => `${to12(s.start)}–${to12(s.end)}`;
 
-function SessionRow({ s, date, log, recovery, onLog }: { s: ClubSession; date: string; log?: ClubLog; recovery?: number; onLog: (l: ClubLog | null) => void }) {
+function SessionRow({
+  s,
+  date,
+  log,
+  recovery,
+  onLog,
+}: {
+  s: ClubSession;
+  date: string;
+  log?: ClubLog;
+  recovery?: number;
+  onLog: (l: ClubLog | null) => void;
+}) {
   const advice = date === todayId() ? clubAdvice(s, band(recovery)) : null;
-  const btn = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-train bg-train/20 font-semibold' : 'border-line text-ink-2'}`;
+  const btn = (on: boolean) =>
+    `rounded-full border px-3 py-1 text-xs ${on ? 'border-train bg-train/20 font-semibold' : 'border-line text-ink-2'}`;
   return (
     <li className="space-y-2 py-2.5">
       <div className="flex items-baseline justify-between gap-2">
@@ -56,13 +81,25 @@ function SessionRow({ s, date, log, recovery, onLog }: { s: ClubSession; date: s
       </div>
       {advice && <p className="text-xs text-ink-2">{advice}</p>}
       <div className="flex gap-1.5">
-        <button type="button" className={btn(log?.status === 'done')} onClick={() => onLog(log?.status === 'done' ? null : { status: 'done', minutes: minutesBetween(s.start, s.end) })}>
+        <button
+          type="button"
+          className={btn(log?.status === 'done')}
+          onClick={() => onLog(log?.status === 'done' ? null : { status: 'done', minutes: minutesBetween(s.start, s.end) })}
+        >
           Done
         </button>
-        <button type="button" className={btn(log?.status === 'missed')} onClick={() => onLog(log?.status === 'missed' ? null : { status: 'missed' })}>
+        <button
+          type="button"
+          className={btn(log?.status === 'missed')}
+          onClick={() => onLog(log?.status === 'missed' ? null : { status: 'missed' })}
+        >
           Missed
         </button>
-        <button type="button" className={btn(log?.status === 'cancelled')} onClick={() => onLog(log?.status === 'cancelled' ? null : { status: 'cancelled' })}>
+        <button
+          type="button"
+          className={btn(log?.status === 'cancelled')}
+          onClick={() => onLog(log?.status === 'cancelled' ? null : { status: 'cancelled' })}
+        >
           Cancelled
         </button>
       </div>
@@ -121,7 +158,14 @@ export function ClubToday({ recovery }: { recovery?: number }) {
         {todays.length > 0 ? (
           <ul className="divide-y divide-line text-sm">
             {todays.map((s) => (
-              <SessionRow key={s.id} s={s} date={today} log={logs[logKey(today, s.id)]} recovery={recovery} onLog={(l) => saveLog(logKey(today, s.id), l)} />
+              <SessionRow
+                key={s.id}
+                s={s}
+                date={today}
+                log={logs[logKey(today, s.id)]}
+                recovery={recovery}
+                onLog={(l) => saveLog(logKey(today, s.id), l)}
+              />
             ))}
           </ul>
         ) : (
@@ -132,7 +176,12 @@ export function ClubToday({ recovery }: { recovery?: number }) {
             <div className="mt-3 border-t border-line pt-2 text-xs font-semibold text-ink-2">Yesterday, not logged yet</div>
             <ul className="divide-y divide-line text-sm">
               {unlogged.map((s) => (
-                <SessionRow key={s.id} s={s} date={yesterday} log={logs[logKey(yesterday, s.id)]} onLog={(l) => {
+                <SessionRow
+                  key={s.id}
+                  s={s}
+                  date={yesterday}
+                  log={logs[logKey(yesterday, s.id)]}
+                  onLog={(l) => {
                     setTouched(new Set(touched).add(s.id));
                     saveLog(logKey(yesterday, s.id), l);
                   }}
@@ -172,8 +221,18 @@ function ClubEditor({ initial, onSave, onCancel }: { initial: ClubSession[]; onS
       {rows.map((r, i) => (
         <div key={r.id} className="space-y-1.5 rounded-xl border border-line p-2">
           <div className="flex gap-1.5">
-            <input aria-label="Session name" className={`${field} min-w-0 flex-1`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} />
-            <button type="button" aria-label={`Remove ${r.name}`} onClick={() => setRows(rows.filter((_, j) => j !== i))} className="px-1 text-ink-2">
+            <input
+              aria-label="Session name"
+              className={`${field} min-w-0 flex-1`}
+              value={r.name}
+              onChange={(e) => set(i, { name: e.target.value })}
+            />
+            <button
+              type="button"
+              aria-label={`Remove ${r.name}`}
+              onClick={() => setRows(rows.filter((_, j) => j !== i))}
+              className="px-1 text-ink-2"
+            >
               <Trash2 className="size-4" />
             </button>
           </div>
@@ -187,7 +246,12 @@ function ClubEditor({ initial, onSave, onCancel }: { initial: ClubSession[]; onS
             </select>
             <input aria-label="Start" type="time" className={field} value={r.start} onChange={(e) => set(i, { start: e.target.value })} />
             <input aria-label="End" type="time" className={field} value={r.end} onChange={(e) => set(i, { end: e.target.value })} />
-            <select aria-label="Type" className={field} value={r.kind} onChange={(e) => set(i, { kind: e.target.value as ClubSession['kind'] })}>
+            <select
+              aria-label="Type"
+              className={field}
+              value={r.kind}
+              onChange={(e) => set(i, { kind: e.target.value as ClubSession['kind'] })}
+            >
               {KINDS.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.label}
@@ -199,7 +263,9 @@ function ClubEditor({ initial, onSave, onCancel }: { initial: ClubSession[]; onS
       ))}
       <button
         type="button"
-        onClick={() => setRows([...rows, { id: crypto.randomUUID(), name: 'New session', kind: 'pool', weekday: 0, start: '18:00', end: '19:00' }])}
+        onClick={() =>
+          setRows([...rows, { id: crypto.randomUUID(), name: 'New session', kind: 'pool', weekday: 0, start: '18:00', end: '19:00' }])
+        }
         className="text-sm text-train"
       >
         + Add session

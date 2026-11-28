@@ -1,3 +1,7 @@
+import { AskClaude } from '../../ui/AskClaude';
+import { nutritionPrompt } from '../../lib/coach';
+import { Dial } from '../../ui/Dial';
+import { Tabs } from '../../ui/Tabs';
 import { useCallback, useEffect, useState } from 'react';
 import { Apple, Plus, Trash2 } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
@@ -15,7 +19,12 @@ import { ProfileForm } from './ProfileForm';
 import { MEALS, addEntry, getDay, getProfile, mealForNow, removeEntry, totals, type DayLog } from './store';
 import { computeTargets, suggestions, type Profile, type Targets, type Totals } from './targets';
 
-const GOAL_LABEL = { cut: 'losing fat', recomp: 'losing fat and building muscle', maintain: 'maintaining', bulk: 'building muscle' } as const;
+const GOAL_LABEL = {
+  cut: 'losing fat',
+  recomp: 'losing fat and building muscle',
+  maintain: 'maintaining',
+  bulk: 'building muscle',
+} as const;
 
 /** Loads profile, today's log and WHOOP days, and derives targets. */
 function useNutrition() {
@@ -42,33 +51,23 @@ function useNutrition() {
 }
 
 function Ring({ value, max, size = 96 }: { value: number; max: number; size?: number }) {
-  const r = size / 2 - 7;
-  const c = 2 * Math.PI * r;
-  const pct = max > 0 ? Math.min(value / max, 1) : 0;
   const over = value > max * 1.05;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(value)} of ${max} kcal`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={8} />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke={over ? 'var(--danger)' : 'var(--food)'}
-        strokeWidth={8}
-        strokeLinecap="round"
-        strokeDasharray={`${c * pct} ${c}`}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
-      <text x="50%" y="46%" textAnchor="middle" className="fill-ink text-lg font-bold" dominantBaseline="middle">
+    <Dial
+      pct={max > 0 ? value / max : 0}
+      colour={over ? 'var(--danger)' : 'var(--food)'}
+      size={size}
+      label={`${Math.round(value)} of ${max} kcal`}
+    >
+      <span className="num font-extrabold" style={{ fontSize: size / 4.6 }}>
         {Math.round(value)}
-      </text>
-      <text x="50%" y="66%" textAnchor="middle" className="fill-ink-2 text-[10px]" dominantBaseline="middle">
-        {size < 90 ? 'kcal' : `of ${max} kcal`}
-      </text>
-    </svg>
+      </span>
+      <span className="text-[10px] text-ink-2">{size < 90 ? 'kcal' : `of ${max}`}</span>
+    </Dial>
   );
 }
+
+export { useNutrition };
 
 function MacroBar({ label, value, max }: { label: string; value: number; max: number }) {
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
@@ -152,12 +151,17 @@ function LogView() {
         >
           <Plus size={18} /> Add food
         </button>
+        {targets && <AskClaude label="Ask Claude what to eat" build={nutritionPrompt} tint="var(--food)" />}
 
         {MEALS.map((m) => {
           const items = log.entries.filter((e) => e.meal === m.id);
           const t = totals(items);
           return (
-            <Card key={m.id} title={m.label} action={items.length ? <span className="text-xs text-ink-2">{Math.round(t.kcal)} kcal</span> : undefined}>
+            <Card
+              key={m.id}
+              title={m.label}
+              action={items.length ? <span className="text-xs text-ink-2">{Math.round(t.kcal)} kcal</span> : undefined}
+            >
               {items.length === 0 ? (
                 <p className="text-sm text-ink-2">Nothing logged.</p>
               ) : (
@@ -220,19 +224,7 @@ function NutritionScreen() {
   return (
     <>
       <PageHeader title="Nutrition" subtitle="Fuel that matches your day" />
-      <div role="tablist" className="mb-4 grid grid-cols-4 rounded-xl bg-surface-2 p-1 text-sm">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setParams(t.id === 'log' ? {} : { tab: t.id }, { replace: true })}
-            className={`rounded-lg py-1.5 ${tab === t.id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={TABS} value={tab} onChange={(id) => setParams(id === 'log' ? {} : { tab: id }, { replace: true })} />
       {tab === 'log' && <LogView />}
       {tab === 'plan' && <PlanTab />}
       {tab === 'pantry' && <PantryTab />}
@@ -268,7 +260,11 @@ function NutritionCard() {
       )}
       {soon.length > 0 && (
         <Link to="/nutrition?tab=pantry" className="mt-3 block rounded-xl bg-food/15 px-3 py-2 text-sm">
-          <b>Use up soon:</b> {soon.slice(0, 3).map((i) => i.name).join(', ')}
+          <b>Use up soon:</b>{' '}
+          {soon
+            .slice(0, 3)
+            .map((i) => i.name)
+            .join(', ')}
           {soon.length > 3 && ` and ${soon.length - 3} more`}
         </Link>
       )}

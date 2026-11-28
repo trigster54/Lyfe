@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronRight, Copy, ExternalLink, Sparkles, X } from 'lucide-react';
 import { useVault } from '../core/session';
 import type { Vault } from '../lib/vault';
@@ -9,18 +9,27 @@ const claudeUrl = (q: string) => `https://claude.ai/new?q=${encodeURIComponent(q
  * Free coaching: builds a message from your data, lets you edit it, then opens a new Claude chat
  * with it filled in. Nothing leaves the device until you tap "Open in Claude".
  */
-export function AskClaude({ label, build, tint = 'var(--ember)' }: { label: string; build(v: Vault): Promise<string>; tint?: string }) {
+export function AskClaude({
+  label,
+  build,
+  tint = 'var(--ember)',
+  trigger,
+}: {
+  label: string;
+  build(v: Vault): Promise<string>;
+  tint?: string;
+  /** Custom look for the closed state; call `open` to show the editor. */
+  trigger?: (open: () => void) => ReactNode;
+}) {
   const vault = useVault();
   const [text, setText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const open = async () => setText(await build(vault));
+  if (text === null && trigger) return <>{trigger(open)}</>;
   if (text === null)
     return (
-      <button
-        type="button"
-        onClick={async () => setText(await build(vault))}
-        className="press flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left"
-      >
+      <button type="button" onClick={open} className="press flex min-h-[60px] w-full items-center gap-3 panel px-4 py-3 text-left">
         <span
           className="grid size-8 shrink-0 place-items-center rounded-[10px]"
           style={{ background: `color-mix(in srgb, ${tint} 14%, transparent)`, color: tint }}
@@ -36,7 +45,7 @@ export function AskClaude({ label, build, tint = 'var(--ember)' }: { label: stri
     );
 
   return (
-    <section className="enter rounded-2xl bg-surface p-4">
+    <section className="enter panel p-4">
       <header className="mb-3 flex items-center justify-between">
         <h2 className="label flex items-center gap-2">
           <Sparkles className="size-3.5" style={{ color: tint }} /> {label}

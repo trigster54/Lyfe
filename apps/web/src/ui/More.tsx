@@ -24,7 +24,7 @@ export function More() {
         <button
           type="button"
           onClick={lock}
-          className="press flex w-full items-center justify-center gap-2 rounded-2xl bg-surface py-3.5 text-[15px] font-medium"
+          className="press flex w-full items-center justify-center gap-2 panel py-3.5 text-[15px] font-medium"
         >
           <Lock className="size-4" /> Lock now
         </button>

@@ -154,7 +154,7 @@ function LogView() {
         </button>
         {targets && <AskClaude label="Ask Claude what to eat" build={nutritionPrompt} tint="var(--food)" />}
 
-        <section className="overflow-hidden rounded-2xl bg-surface [&>*+*]:border-t [&>*+*]:border-white/[0.06]">
+        <section className="overflow-hidden panel [&>*+*]:border-t [&>*+*]:border-white/[0.06]">
           {MEALS.map((m) => {
             const items = log.entries.filter((e) => e.meal === m.id);
             const t = totals(items);

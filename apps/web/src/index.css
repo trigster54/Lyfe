@@ -1,21 +1,22 @@
 @import 'tailwindcss';
 
-/* Lyfe design tokens. Always dark and deliberately quiet: neutral graphite surfaces,
-   white type for what matters, grey for everything else, and colour only where it carries data. */
+/* Lyfe design tokens. Dark slate with a soft top-down gradient, raised translucent
+   panels, white numbers, and colour reserved for data. */
 :root {
-  --bg: #0a0b0d;
-  --surface: #15171b;
-  --surface-2: #1e2126;
-  --line: #2a2e35;
-  --ink: #f3f4f6;
-  --ink-2: #8b9099;
-  --ember: #ff8a4c;
-  --health: #34c78a;
-  --food: #e9b44c;
-  --train: #5e8bff;
-  --study: #a68bff;
-  --money: #3cc4d4;
-  --danger: #ff5a5f;
+  --bg: #12161a;
+  --surface: #232a31;
+  --surface-2: #2e363e;
+  --line: #3a434c;
+  --ink: #f2f4f5;
+  --ink-2: #98a2ab;
+  --ember: #ff9d5c;
+  --health: #3ee07a;
+  --sleep: #8fb0cc;
+  --food: #f2c14e;
+  --train: #5aa9ff;
+  --study: #b49bff;
+  --money: #45d0dc;
+  --danger: #ff5c5c;
   color-scheme: dark;
 }
 
@@ -27,12 +28,14 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ember: var(--ember);
+  --color-sleep: var(--sleep);
   --color-health: var(--health);
   --color-food: var(--food);
   --color-train: var(--train);
   --color-study: var(--study);
   --color-money: var(--money);
   --color-danger: var(--danger);
+  --font-display: 'Barlow', ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif;
   --font-sans: ui-sans-serif, -apple-system, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -107,6 +110,29 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
+/* iOS ignores background-attachment: fixed, so the gradient lives on a fixed layer instead. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #2b3339 0%, #1a2025 40%, #12161a 100%);
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.sheet {
+  animation: sheet 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pb-safe-4 {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+}
 .pt-safe {
   padding-top: env(safe-area-inset-top);
 }
@@ -130,4 +156,20 @@ label :is(input, select, textarea) {
   color: var(--ink);
   font-size: 15px;
   font-weight: 400;
+}
+
+/* Display type: numbers and uppercase labels. */
+.display {
+  font-family: var(--font-display);
+}
+.caps {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.panel {
+  background: rgb(255 255 255 / 0.055);
+  border-radius: 16px;
 }

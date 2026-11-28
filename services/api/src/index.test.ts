@@ -35,14 +35,27 @@ function setup() {
   return { app: createApp(fakeFetch), env, kv, calls };
 }
 
+const PAIR = 'pair-id-0123456789abcdef';
+const claim = (s: ReturnType<typeof setup>, pair = PAIR) =>
+  s.app.request('/auth/whoop/claim', { method: 'POST', body: JSON.stringify({ pair }), headers: { 'Content-Type': 'application/json' } }, s.env);
+
 async function signIn(s: ReturnType<typeof setup>) {
-  const start = await s.app.request('/auth/whoop/start', {}, s.env);
+  const start = await s.app.request(`/auth/whoop/start?pair=${PAIR}`, {}, s.env);
   const state = new URL(start.headers.get('Location')!).searchParams.get('state')!;
+  expect((await claim(s)).status).toBe(202); // not finished yet
   const cb = await s.app.request(`/auth/whoop/callback?code=c&state=${state}`, {}, s.env);
-  return new URL(cb.headers.get('Location')!).hash.split('=')[1]!;
+  expect(cb.status).toBe(200);
+  const { session } = (await (await claim(s)).json()) as { session: string };
+  expect((await claim(s)).status).toBe(202); // claimable only once
+  return session;
 }
 
 describe('api', () => {
+  it('requires a pair id to start', async () => {
+    const s = setup();
+    expect((await s.app.request('/auth/whoop/start', {}, s.env)).status).toBe(400);
+  });
+
   it('rejects a callback with an unknown state', async () => {
     const s = setup();
     const r = await s.app.request('/auth/whoop/callback?code=c&state=nope1234', {}, s.env);
@@ -53,7 +66,7 @@ describe('api', () => {
     const s = setup();
     const session = await signIn(s);
     expect(JSON.parse((await s.kv.get('whoop:tokens'))!).accessToken).toBe('access-A');
-    expect([...s.kv.m.keys()].some((k) => k.includes(session))).toBe(false); // only the hash is stored
+    expect([...s.kv.m.entries()].some(([k, v]) => k.includes(session) || v.includes(session))).toBe(false); // only the hash is kept
 
     expect((await s.app.request('/whoop/v2/recovery', {}, s.env)).status).toBe(401);
     const ok = await s.app.request('/whoop/v2/recovery?limit=7', { headers: { Authorization: `Bearer ${session}` } }, s.env);

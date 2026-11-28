@@ -5,6 +5,7 @@ import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
 import { Card, ComingSoon, PageHeader } from '../../ui/Card';
 import { CHECKIN, SCALES, type CheckIn } from './checkin';
+import { RecoveryRing, WhoopPanel, useWhoop } from './WhoopPanel';
 
 function useTodayCheckIn() {
   const vault = useVault();
@@ -90,11 +91,11 @@ function HealthScreen() {
     <>
       <PageHeader title="Health" subtitle="Recovery, sleep and how you're feeling" />
       <div className="space-y-4">
+        <WhoopPanel />
         <CheckInForm />
         <ComingSoon
           phase={1}
           features={[
-            'WHOOP recovery, HRV, resting heart rate, sleep and strain',
             'PTSD tracking: symptoms, triggers, nightmares and a weekly self-check',
             'Your crisis plan, one tap away',
             'Trends that link how you feel to sleep and recovery',
@@ -105,9 +106,35 @@ function HealthScreen() {
   );
 }
 
+function RecoveryCard() {
+  const { state, cache } = useWhoop();
+  if (state !== 'connected') return null;
+  const today = cache?.days[0];
+  return (
+    <Card title="Recovery" tint="var(--health)">
+      <div className="flex items-center gap-4">
+        <RecoveryRing value={today?.recovery} size={72} />
+        <div className="text-sm">
+          <div>
+            Sleep <b>{today?.sleepHours ?? '–'} h</b>
+          </div>
+          <div>
+            HRV <b>{today?.hrv ?? '–'} ms</b>
+          </div>
+          <div>
+            Strain <b>{today?.strain ?? '–'}</b>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function HealthCard() {
   const { value } = useTodayCheckIn();
   return (
+    <>
+    <RecoveryCard />
     <Card title="Wellbeing" tint="var(--health)">
       {value === null ? (
         <p className="text-sm text-ink-2">Loading…</p>
@@ -124,6 +151,7 @@ function HealthCard() {
         <p className="text-sm text-ink-2">No check-in yet today. Open Health to log one.</p>
       )}
     </Card>
+    </>
   );
 }
 

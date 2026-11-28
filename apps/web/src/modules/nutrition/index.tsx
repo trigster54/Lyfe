@@ -3,11 +3,13 @@ import { Apple, Plus, Trash2 } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
 import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
-import { Card, ComingSoon, PageHeader } from '../../ui/Card';
+import { Card, PageHeader } from '../../ui/Card';
 import { getCache, type WhoopDay } from '../health/whoop';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AddFood } from './AddFood';
 import { PantryTab, usePantry } from './Pantry';
+import { PlanTab } from './Plan';
+import { ShoppingTab } from './Shopping';
 import { expiringSoon } from './pantry';
 import { ProfileForm } from './ProfileForm';
 import { MEALS, addEntry, getDay, getProfile, mealForNow, removeEntry, totals, type DayLog } from './store';
@@ -188,13 +190,6 @@ function LogView() {
         <button type="button" onClick={() => setEditing(true)} className="w-full text-center text-sm text-ink-2 underline">
           Edit goal and profile ({GOAL_LABEL[profile.goal]})
         </button>
-
-        <ComingSoon
-          phase={2}
-          features={[
-            'Meal plans that use what expires soonest, plus a shopping list',
-          ]}
-        />
       </div>
 
       {adding && (
@@ -212,17 +207,20 @@ function LogView() {
 }
 
 const TABS = [
-  { id: 'log', label: 'Food log' },
+  { id: 'log', label: 'Log' },
+  { id: 'plan', label: 'Plan' },
   { id: 'pantry', label: 'Pantry' },
+  { id: 'shop', label: 'Shop' },
 ] as const;
+type Tab = (typeof TABS)[number]['id'];
 
 function NutritionScreen() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'pantry' ? 'pantry' : 'log';
+  const tab: Tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'log';
   return (
     <>
       <PageHeader title="Nutrition" subtitle="Fuel that matches your day" />
-      <div role="tablist" className="mb-4 grid grid-cols-2 rounded-xl bg-surface-2 p-1 text-sm">
+      <div role="tablist" className="mb-4 grid grid-cols-4 rounded-xl bg-surface-2 p-1 text-sm">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -235,7 +233,10 @@ function NutritionScreen() {
           </button>
         ))}
       </div>
-      {tab === 'log' ? <LogView /> : <PantryTab />}
+      {tab === 'log' && <LogView />}
+      {tab === 'plan' && <PlanTab />}
+      {tab === 'pantry' && <PantryTab />}
+      {tab === 'shop' && <ShoppingTab />}
     </>
   );
 }

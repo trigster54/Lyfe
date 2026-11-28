@@ -7,6 +7,8 @@ import { todayId } from '../../lib/date';
 import type { Vault } from '../../lib/vault';
 import { Card, PageHeader } from '../../ui/Card';
 import { getCache } from '../health/whoop';
+import { ClubToday, ClubWeek, timeRange, useClub } from './Club';
+import { sessionsOn } from './club';
 import {
   COACH,
   TEMPLATES,
@@ -268,13 +270,13 @@ function TrainingScreen() {
 
   if (programme === null) return <p className="text-sm text-ink-2">Loading…</p>;
 
-  if (!programme || !template || editing)
+  if (editing)
     return (
       <>
-        <PageHeader title="Training" subtitle="Your plan and your coach" />
+        <PageHeader title="Training" subtitle="Gym programme" />
         <Setup
           initial={programme}
-          onCancel={programme ? () => setEditing(false) : undefined}
+          onCancel={() => setEditing(false)}
           onSave={async (p) => {
             await vault.put(PROGRAMME, 'me', p);
             setProgramme(p);
@@ -284,11 +286,32 @@ function TrainingScreen() {
       </>
     );
 
-  if (active)
+  if (active && template)
     return (
       <>
         <PageHeader title={active.dayName} subtitle="Tick each set as you finish it. Progress saves as you go." />
         <Logger session={active} template={template} finished={finished} vault={vault} onDone={reload} />
+      </>
+    );
+
+  if (!programme || !template)
+    return (
+      <>
+        <PageHeader title="Training" subtitle="Your club week and your coach" />
+        <div className="space-y-4">
+          <CoachCard recovery={recovery} />
+          <ClubToday recovery={recovery} />
+          <Card title="Gym strength (optional)" tint="var(--train)">
+            <p className="text-sm text-ink-2">
+              Add one or two gym sessions a week alongside the pool to build muscle while you lose fat. Lyfe will plan the weights and adjust
+              them to your recovery.
+            </p>
+            <button type="button" onClick={() => setEditing(true)} className="mt-3 w-full rounded-xl border border-train py-2.5 text-sm font-semibold">
+              Add a gym programme
+            </button>
+          </Card>
+          <ClubWeek />
+        </div>
       </>
     );
 
@@ -299,10 +322,11 @@ function TrainingScreen() {
 
   return (
     <>
-      <PageHeader title="Training" subtitle={template.name} />
+      <PageHeader title="Training" subtitle="Your club week and your coach" />
       <div className="space-y-4">
         <CoachCard recovery={recovery} />
-        <Card title={doneToday ? 'Done for today' : scheduled ? 'Today' : 'Rest day'} tint="var(--train)">
+        <ClubToday recovery={recovery} />
+        <Card title={`Gym · ${doneToday ? 'done for today' : scheduled ? 'today' : 'not today'}`} tint="var(--train)">
           <div className="text-sm">
             <div className="font-semibold">{doneToday ? 'Nice work. Recover well.' : `${scheduled ? '' : 'Next: '}${day.name}`}</div>
             <ul className="mt-1 text-ink-2">
@@ -358,8 +382,10 @@ function TrainingScreen() {
           </Card>
         )}
 
+        <ClubWeek />
+
         <p className="text-center text-xs text-ink-2">
-          Trains on {programme.weekdays.map((d) => WEEKDAYS[d]).join(', ')} ·{' '}
+          Gym on {programme.weekdays.map((d) => WEEKDAYS[d]).join(', ')} ·{' '}
           <button type="button" onClick={() => setEditing(true)} className="underline">
             Change programme
           </button>
@@ -371,30 +397,37 @@ function TrainingScreen() {
 
 function TrainingCard() {
   const { today, programme, template, finished, active, recovery } = useTraining();
-  if (programme === null) return null;
+  const { club, logs } = useClub();
+  if (programme === null || !club) return null;
   const b = band(recovery);
+  const todays = sessionsOn(club, today);
+  const gymToday = programme && template && isTrainingDay(programme, today) && !finished.some((s) => s.date === today);
   return (
     <Card title="Training" tint="var(--train)">
-      {!programme || !template ? (
-        <p className="text-sm text-ink-2">Pick a programme in Train to get a weekly plan.</p>
-      ) : (
-        <Link to="/training" className="block text-sm">
-          {active ? (
-            <b>Workout in progress: {active.dayName}</b>
-          ) : finished.some((s) => s.date === today) ? (
-            <b>Trained today. Nice work.</b>
-          ) : isTrainingDay(programme, today) ? (
-            <>
-              Today: <b>{nextDay(template, finished).name}</b>
-            </>
-          ) : (
-            <>
-              Rest day. Next: <b>{nextDay(template, finished).name}</b>
-            </>
-          )}
-          {b && <div className="text-xs text-ink-2">{COACH[b].title}: recovery {recovery}%</div>}
-        </Link>
-      )}
+      <Link to="/training" className="block space-y-1 text-sm">
+        {active && <b>Gym workout in progress: {active.dayName}</b>}
+        {todays.length ? (
+          todays.map((s) => {
+            const l = logs[`${today}:${s.id}`];
+            return (
+              <div key={s.id} className="flex justify-between gap-2">
+                <span>
+                  <b>{s.name}</b> <span className="text-ink-2">{timeRange(s)}</span>
+                </span>
+                {l && <span className="text-xs text-ink-2">{l.status === 'done' ? 'Done' : l.status === 'missed' ? 'Missed' : 'Cancelled'}</span>}
+              </div>
+            );
+          })
+        ) : (
+          <div>No club session today.</div>
+        )}
+        {gymToday && !active && (
+          <div>
+            Gym: <b>{nextDay(template!, finished).name}</b>
+          </div>
+        )}
+        {b && <div className="text-xs text-ink-2">{COACH[b].title}: recovery {recovery}%</div>}
+      </Link>
     </Card>
   );
 }

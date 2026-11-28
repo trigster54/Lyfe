@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, ExternalLink, Sparkles, X } from 'lucide-react';
+import { ChevronRight, Copy, ExternalLink, Sparkles, X } from 'lucide-react';
 import { useVault } from '../core/session';
 import type { Vault } from '../lib/vault';
 
@@ -19,23 +19,24 @@ export function AskClaude({ label, build, tint = 'var(--ember)' }: { label: stri
       <button
         type="button"
         onClick={async () => setText(await build(vault))}
-        className="flex w-full items-center gap-3 rounded-3xl bg-surface p-4 text-left ring-1 ring-white/[0.04] active:opacity-80"
+        className="press flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left"
       >
         <span
-          className="grid size-10 shrink-0 place-items-center rounded-full"
-          style={{ background: `color-mix(in srgb, ${tint} 18%, transparent)`, color: tint }}
+          className="grid size-8 shrink-0 place-items-center rounded-[10px]"
+          style={{ background: `color-mix(in srgb, ${tint} 14%, transparent)`, color: tint }}
         >
-          <Sparkles className="size-5" />
+          <Sparkles className="size-[17px]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{label}</span>
-          <span className="block text-xs text-ink-2">Opens a Claude chat with your recent stats filled in</span>
+          <span className="block text-[15px] font-medium">{label}</span>
+          <span className="block truncate text-[13px] text-ink-2">Your recent stats, ready to send</span>
         </span>
+        <ChevronRight className="size-4 shrink-0 text-ink-2/50" />
       </button>
     );
 
   return (
-    <section className="rounded-3xl bg-surface p-5 ring-1 ring-white/[0.04]">
+    <section className="enter rounded-2xl bg-surface p-4">
       <header className="mb-3 flex items-center justify-between">
         <h2 className="label flex items-center gap-2">
           <Sparkles className="size-3.5" style={{ color: tint }} /> {label}

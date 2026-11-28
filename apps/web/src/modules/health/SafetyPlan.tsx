@@ -11,11 +11,31 @@ type ContactKey = 'people' | 'professionals';
 type Section = ({ kind: 'list'; key: ListKey } | { kind: 'contacts'; key: ContactKey }) & { title: string; hint: string };
 
 const SECTIONS: Section[] = [
-  { kind: 'list', key: 'warningSigns', title: '1. My warning signs', hint: 'Thoughts, feelings or situations that tell me a crisis may be building.' },
+  {
+    kind: 'list',
+    key: 'warningSigns',
+    title: '1. My warning signs',
+    hint: 'Thoughts, feelings or situations that tell me a crisis may be building.',
+  },
   { kind: 'list', key: 'coping', title: '2. Things I can do on my own', hint: 'What helps take my mind off things, even a little.' },
-  { kind: 'list', key: 'places', title: '3. Places and people that help me feel better', hint: 'A café, a friend’s house, the gym, a walk by the river.' },
-  { kind: 'contacts', key: 'people', title: '4. People I can ask for help', hint: 'Friends or family I can call and tell how I’m feeling.' },
-  { kind: 'contacts', key: 'professionals', title: '5. Professionals I can contact', hint: 'GP, therapist, crisis team, Combat Stress or other services.' },
+  {
+    kind: 'list',
+    key: 'places',
+    title: '3. Places and people that help me feel better',
+    hint: 'A café, a friend’s house, the gym, a walk by the river.',
+  },
+  {
+    kind: 'contacts',
+    key: 'people',
+    title: '4. People I can ask for help',
+    hint: 'Friends or family I can call and tell how I’m feeling.',
+  },
+  {
+    kind: 'contacts',
+    key: 'professionals',
+    title: '5. Professionals I can contact',
+    hint: 'GP, therapist, crisis team, Combat Stress or other services.',
+  },
   { kind: 'list', key: 'safeEnvironment', title: '6. Making where I am safer', hint: 'Steps I can take to keep myself safe right now.' },
   { kind: 'list', key: 'reasons', title: '7. What matters to me', hint: 'People, plans and things worth staying safe for.' },
 ];
@@ -42,7 +62,12 @@ function ContactsEditor({ value, onChange }: { value: Contact[]; onChange: (c: C
             onChange={(e) => onChange(rows.map((r, j) => (j === i ? { ...r, phone: e.target.value } : r)).filter((r) => r.name || r.phone))}
           />
           {i < value.length && (
-            <button type="button" aria-label={`Remove ${c.name || 'contact'}`} onClick={() => onChange(value.filter((_, j) => j !== i))} className="px-1 text-ink-2">
+            <button
+              type="button"
+              aria-label={`Remove ${c.name || 'contact'}`}
+              onClick={() => onChange(value.filter((_, j) => j !== i))}
+              className="px-1 text-ink-2"
+            >
               <Trash2 className="size-4" />
             </button>
           )}
@@ -54,8 +79,11 @@ function ContactsEditor({ value, onChange }: { value: Contact[]; onChange: (c: C
 
 function Editor({ initial, onSave, onCancel }: { initial: SafetyPlan; onSave: (p: SafetyPlan) => void; onCancel: () => void }) {
   const [plan, setPlan] = useState(initial);
-  const [text, setText] = useState(() =>
-    Object.fromEntries(SECTIONS.filter((s) => s.kind === 'list').map((s) => [s.key, (initial[s.key as ListKey] as string[]).join('\n')])) as Record<ListKey, string>,
+  const [text, setText] = useState(
+    () =>
+      Object.fromEntries(
+        SECTIONS.filter((s) => s.kind === 'list').map((s) => [s.key, (initial[s.key as ListKey] as string[]).join('\n')]),
+      ) as Record<ListKey, string>,
   );
   return (
     <Card title="Edit my crisis plan" tint="var(--health)">
@@ -86,11 +114,22 @@ function Editor({ initial, onSave, onCancel }: { initial: SafetyPlan; onSave: (p
             type="button"
             onClick={() => {
               const lists = Object.fromEntries(
-                Object.entries(text).map(([k, v]) => [k, v.split('\n').map((x) => x.trim()).filter(Boolean)]),
+                Object.entries(text).map(([k, v]) => [
+                  k,
+                  v
+                    .split('\n')
+                    .map((x) => x.trim())
+                    .filter(Boolean),
+                ]),
               ) as Record<ListKey, string[]>;
-              onSave({ ...plan, ...lists, people: plan.people.filter((c) => c.phone), professionals: plan.professionals.filter((c) => c.phone) });
+              onSave({
+                ...plan,
+                ...lists,
+                people: plan.people.filter((c) => c.phone),
+                professionals: plan.professionals.filter((c) => c.phone),
+              });
             }}
-            className="flex-[2] rounded-xl bg-health py-2.5 font-semibold text-[#1b1d23]"
+            className="press flex-[2] rounded-full bg-ink py-2.5 font-semibold text-bg"
           >
             Save plan
           </button>
@@ -123,7 +162,10 @@ function PlanView({ plan }: { plan: SafetyPlan }) {
                 <ul className="space-y-1.5">
                   {(items as Contact[]).map((c) => (
                     <li key={c.name + c.phone}>
-                      <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
+                      <a
+                        href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}
+                        className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm"
+                      >
                         <Phone className="size-4 text-health" />
                         <span className="flex-1 font-medium">{c.name || c.phone}</span>
                         <span className="text-ink-2">{c.phone}</span>
@@ -168,10 +210,14 @@ export function PlanTab() {
       ) : empty ? (
         <Card title="My crisis plan" tint="var(--health)">
           <p className="text-sm text-ink-2">
-            A crisis plan is something you write while you're feeling OK, so it's ready when things get hard. It's worth filling in with your
-            therapist or someone you trust. It stays encrypted on this device.
+            A crisis plan is something you write while you're feeling OK, so it's ready when things get hard. It's worth filling in with
+            your therapist or someone you trust. It stays encrypted on this device.
           </p>
-          <button type="button" onClick={() => setEditing(true)} className="mt-3 w-full rounded-xl bg-health py-2.5 font-semibold text-[#1b1d23]">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="press mt-3 w-full rounded-full bg-ink py-2.5 font-semibold text-bg"
+          >
             Write my plan
           </button>
         </Card>

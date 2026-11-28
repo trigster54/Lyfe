@@ -1,21 +1,21 @@
 @import 'tailwindcss';
 
-/* Lyfe design tokens. Always dark: near-black canvas, raised graphite cards,
-   one warm "ember" accent, and a vivid tint per module for data. */
+/* Lyfe design tokens. Always dark and deliberately quiet: neutral graphite surfaces,
+   white type for what matters, grey for everything else, and colour only where it carries data. */
 :root {
-  --bg: #08090b;
-  --surface: #131519;
-  --surface-2: #1c1f25;
-  --line: #262a32;
-  --ink: #f4f3ef;
-  --ink-2: #8e93a0;
-  --ember: #ff9a4d;
-  --health: #3ddc97;
-  --food: #ffc145;
-  --train: #5b8cff;
-  --study: #b38cff;
-  --money: #34d1e0;
-  --danger: #ff5f57;
+  --bg: #0a0b0d;
+  --surface: #15171b;
+  --surface-2: #1e2126;
+  --line: #2a2e35;
+  --ink: #f3f4f6;
+  --ink-2: #8b9099;
+  --ember: #ff8a4c;
+  --health: #34c78a;
+  --food: #e9b44c;
+  --train: #5e8bff;
+  --study: #a68bff;
+  --money: #3cc4d4;
+  --danger: #ff5a5f;
   color-scheme: dark;
 }
 
@@ -63,11 +63,40 @@ body {
   letter-spacing: -0.02em;
 }
 .label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ink-2);
+}
+
+/* Motion: short, eased, and off when the system asks for reduced motion. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.enter {
+  animation: enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.press {
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+.press:active {
+  transform: scale(0.985);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }
 body {
   margin: 0;
@@ -89,4 +118,16 @@ body {
 }
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Form labels sit quietly above their fields. */
+label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+label :is(input, select, textarea) {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
 }

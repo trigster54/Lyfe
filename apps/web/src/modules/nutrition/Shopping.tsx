@@ -34,11 +34,22 @@ export function ShoppingTab() {
     const [plans, recipes, pantry] = await Promise.all([getPlans(vault, today), listRecipes(vault), listPantry(vault)]);
     const add = shoppingFromPlan(plans, recipes, pantry, items, today, newId);
     await update([...items, ...add]);
-    setMsg(add.length ? `Added ${add.length} item${add.length === 1 ? '' : 's'} from this week's plan.` : 'Nothing new needed for this week’s plan.');
+    setMsg(
+      add.length
+        ? `Added ${add.length} item${add.length === 1 ? '' : 's'} from this week's plan.`
+        : 'Nothing new needed for this week’s plan.',
+    );
   };
 
   const toPantry = async () => {
-    for (const i of done) await savePantryItem(vault, { id: newId(), name: i.name[0]!.toUpperCase() + i.name.slice(1), qty: 1, location: 'fridge', addedAt: Date.now() });
+    for (const i of done)
+      await savePantryItem(vault, {
+        id: newId(),
+        name: i.name[0]!.toUpperCase() + i.name.slice(1),
+        qty: 1,
+        location: 'fridge',
+        addedAt: Date.now(),
+      });
     await update(todo);
     setMsg(`Moved ${done.length} to the pantry. Add best-before dates there.`);
   };
@@ -60,7 +71,10 @@ export function ShoppingTab() {
 
   return (
     <div className="space-y-4">
-      <button onClick={fromPlan} className="flex w-full items-center justify-center gap-2 rounded-xl bg-food py-3 font-semibold text-[#1b1d23]">
+      <button
+        onClick={fromPlan}
+        className="press flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 font-semibold text-bg"
+      >
         <ListPlus size={18} /> Add what this week's plan needs
       </button>
       {msg && <p className="text-center text-sm text-ink-2">{msg}</p>}

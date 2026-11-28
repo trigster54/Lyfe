@@ -31,7 +31,11 @@ function usePlanData() {
 }
 
 const dayName = (date: string, today: string) =>
-  date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' });
+  date === today
+    ? 'Today'
+    : date === addDays(today, 1)
+      ? 'Tomorrow'
+      : new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' });
 
 function Macros({ r }: { r: Recipe }) {
   const m = r.perServing;
@@ -63,7 +67,7 @@ function Picker({
       <div
         role="dialog"
         aria-label={title}
-        className="pb-safe max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 md:rounded-3xl"
+        className="pb-safe max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -149,7 +153,7 @@ function RecipeForm({ initial, onSave, onCancel }: { initial?: Recipe; onSave: (
                 method: f.method.trim() || undefined,
               })
             }
-            className="flex-[2] rounded-xl bg-food py-2.5 font-semibold text-[#1b1d23] disabled:opacity-50"
+            className="press flex-[2] rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50"
           >
             Save recipe
           </button>
@@ -276,7 +280,11 @@ export function PlanTab() {
                             <Check className="size-3.5" /> Logged
                           </span>
                         ) : (
-                          <button onClick={() => logIt(m.id, r)} className="rounded-full bg-food/20 px-2.5 py-0.5 text-xs font-medium" aria-label={`Log ${r.name}`}>
+                          <button
+                            onClick={() => logIt(m.id, r)}
+                            className="rounded-full bg-food/20 px-2.5 py-0.5 text-xs font-medium"
+                            aria-label={`Log ${r.name}`}
+                          >
                             Log it
                           </button>
                         ))}

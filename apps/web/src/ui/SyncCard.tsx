@@ -45,8 +45,8 @@ export function SyncCard() {
       {!cfg ? (
         <>
           <p className="mb-3 text-sm text-ink-2">
-            Keep your iPhone and PC in step. Everything is encrypted on the device before it leaves, so the sync server only ever holds data it
-            can't read.
+            Keep your iPhone and PC in step. Everything is encrypted on the device before it leaves, so the sync server only ever holds data
+            it can't read.
           </p>
           <button
             type="button"
@@ -55,7 +55,7 @@ export function SyncCard() {
               await enableSync(vault);
               await run();
             }}
-            className="w-full rounded-xl bg-ember py-2 font-semibold text-[#1b1d23] disabled:opacity-50"
+            className="press w-full rounded-full bg-ink py-2 font-semibold text-bg disabled:opacity-50"
           >
             Turn on sync
           </button>
@@ -77,12 +77,17 @@ export function SyncCard() {
                   await resumeSync();
                   await run();
                 }}
-                className="flex-[2] rounded-xl bg-ember py-2 font-semibold text-[#1b1d23]"
+                className="press flex-[2] rounded-full bg-ink py-2 font-semibold text-bg"
               >
                 Resume sync
               </button>
             ) : (
-              <button type="button" disabled={busy} onClick={run} className="flex-[2] rounded-xl bg-ember py-2 font-semibold text-[#1b1d23] disabled:opacity-50">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={run}
+                className="press flex-[2] rounded-full bg-ink py-2 font-semibold text-bg disabled:opacity-50"
+              >
                 {busy ? 'Syncing…' : 'Sync now'}
               </button>
             )}

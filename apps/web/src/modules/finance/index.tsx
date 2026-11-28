@@ -1,3 +1,4 @@
+import { Row } from '../../ui/List';
 import { Tabs } from '../../ui/Tabs';
 import { useState } from 'react';
 import { Plus, Trash2, Upload, Wallet } from 'lucide-react';
@@ -566,21 +567,21 @@ function FinanceCard() {
   const b = budgetStatus(f.budgets, f.txs, today);
   const r = runway(f.accounts, f.incomes, today);
   return (
-    <Card title="Money" tint="var(--money)">
-      <Link to="/finance" className="block space-y-1 text-sm">
-        {b.total > 0 && (
-          <div>
-            <b>{gbp(b.left)}</b> left this month, about <b>{gbp(b.perDay)}</b> a day
-          </div>
-        )}
-        {r.next && r.perDay != null && (
-          <div className="text-ink-2">
-            {r.days} days to {r.next.name.toLowerCase()}: {gbp(r.perDay)} a day
-          </div>
-        )}
-        {b.total === 0 && !r.next && <span className="text-ink-2">Set a budget or your next loan date in Money.</span>}
-      </Link>
-    </Card>
+    <Row
+      to="/finance"
+      icon={Wallet}
+      tint="var(--money)"
+      title={b.total > 0 ? 'Left this month' : 'Money'}
+      detail={
+        b.total > 0
+          ? `About ${gbp(b.perDay)} a day`
+          : r.next && r.perDay != null
+            ? `${r.days} days to ${r.next.name.toLowerCase()}`
+            : 'Set a budget to see what is left'
+      }
+      value={b.total > 0 ? gbp(b.left) : r.perDay != null ? `${gbp(r.perDay)}/day` : undefined}
+      alert={b.total > 0 && b.left < 0}
+    />
   );
 }
 

@@ -70,10 +70,7 @@ export function LockScreen() {
           />
         )}
         {error && <p className="text-sm text-danger">{error}</p>}
-        <button
-          disabled={busy || !code}
-          className="w-full rounded-xl bg-ember py-3 font-semibold text-[#1b1d23] disabled:opacity-50"
-        >
+        <button disabled={busy || !code} className="press w-full rounded-full bg-ink py-3 font-semibold text-bg disabled:opacity-50">
           {busy ? 'Working…' : isNew ? 'Create passcode' : 'Unlock'}
         </button>
         {restoring ? (

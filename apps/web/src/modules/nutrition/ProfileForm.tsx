@@ -44,7 +44,7 @@ export function ProfileForm({ initial, onSaved, onCancel }: { initial?: Profile;
         </div>
         <div className="grid grid-cols-2 gap-2">
           <label>
-            Sex (for the energy formula)
+            Sex
             <select className={`${input} mt-1`} value={p.sex} onChange={(e) => setP({ ...p, sex: e.target.value as 'male' | 'female' })}>
               <option value="male">Male</option>
               <option value="female">Female</option>
@@ -56,11 +56,21 @@ export function ProfileForm({ initial, onSaved, onCancel }: { initial?: Profile;
           </label>
           <label>
             Height (cm)
-            <input className={`${input} mt-1`} inputMode="decimal" value={p.heightCm} onChange={(e) => setP({ ...p, heightCm: e.target.value })} />
+            <input
+              className={`${input} mt-1`}
+              inputMode="decimal"
+              value={p.heightCm}
+              onChange={(e) => setP({ ...p, heightCm: e.target.value })}
+            />
           </label>
           <label>
             Weight (kg)
-            <input className={`${input} mt-1`} inputMode="decimal" value={p.weightKg} onChange={(e) => setP({ ...p, weightKg: e.target.value })} />
+            <input
+              className={`${input} mt-1`}
+              inputMode="decimal"
+              value={p.weightKg}
+              onChange={(e) => setP({ ...p, weightKg: e.target.value })}
+            />
           </label>
         </div>
         <button
@@ -81,7 +91,12 @@ export function ProfileForm({ initial, onSaved, onCancel }: { initial?: Profile;
         {msg && <p className="text-xs text-ink-2">{msg}</p>}
         <label className="block">
           Allergies or dietary needs
-          <input className={`${input} mt-1`} placeholder="e.g. no nuts, vegetarian" value={p.notes} onChange={(e) => setP({ ...p, notes: e.target.value })} />
+          <input
+            className={`${input} mt-1`}
+            placeholder="e.g. no nuts, vegetarian"
+            value={p.notes}
+            onChange={(e) => setP({ ...p, notes: e.target.value })}
+          />
         </label>
         <div className="flex gap-2">
           {onCancel && (
@@ -103,7 +118,7 @@ export function ProfileForm({ initial, onSaved, onCancel }: { initial?: Profile;
               await saveProfile(vault, profile);
               onSaved(profile);
             }}
-            className="flex-[2] rounded-xl bg-food py-2.5 font-semibold text-[#1b1d23] disabled:opacity-50"
+            className="press flex-[2] rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50"
           >
             Save
           </button>

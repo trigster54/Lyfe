@@ -20,10 +20,22 @@ export function Settings() {
         <BackupCard />
         <Card title="Change passcode">
           <div className="space-y-2">
-            <input className={input} type="password" placeholder="Current passcode" value={oldCode} onChange={(e) => setOld(e.target.value)} />
-            <input className={input} type="password" placeholder="New passcode (6+ characters)" value={newCode} onChange={(e) => setNew(e.target.value)} />
+            <input
+              className={input}
+              type="password"
+              placeholder="Current passcode"
+              value={oldCode}
+              onChange={(e) => setOld(e.target.value)}
+            />
+            <input
+              className={input}
+              type="password"
+              placeholder="New passcode (6+ characters)"
+              value={newCode}
+              onChange={(e) => setNew(e.target.value)}
+            />
             <button
-              className="rounded-xl bg-ember px-4 py-2 font-semibold text-[#1b1d23] disabled:opacity-50"
+              className="press rounded-full bg-ink px-4 py-2 font-semibold text-bg disabled:opacity-50"
               disabled={newCode.length < 6 || !oldCode}
               onClick={async () => {
                 const w = await getWrappedKey();
@@ -41,7 +53,9 @@ export function Settings() {
           </div>
         </Card>
         <Card title="Erase this device">
-          <p className="mb-2 text-sm text-ink-2">Deletes all Lyfe data stored on this device. This cannot be undone. Type ERASE to confirm.</p>
+          <p className="mb-2 text-sm text-ink-2">
+            Deletes all Lyfe data stored on this device. This cannot be undone. Type ERASE to confirm.
+          </p>
           <div className="flex gap-2">
             <input className={input} value={confirmWipe} onChange={(e) => setConfirmWipe(e.target.value)} placeholder="ERASE" />
             <button

@@ -1,3 +1,4 @@
+import { Row } from '../../ui/List';
 import { Tabs } from '../../ui/Tabs';
 import { useEffect, useState } from 'react';
 import { HeartPulse } from 'lucide-react';
@@ -9,7 +10,7 @@ import { Card, PageHeader } from '../../ui/Card';
 import { PlanTab } from './SafetyPlan';
 import { PtsdTab } from './PtsdLog';
 import { CHECKIN, SCALES, type CheckIn } from './checkin';
-import { RecoveryRing, WhoopPanel, useWhoop } from './WhoopPanel';
+import { WhoopPanel } from './WhoopPanel';
 
 function useTodayCheckIn() {
   const vault = useVault();
@@ -81,7 +82,7 @@ function CheckInForm() {
             await save(draft);
             setSaved(true);
           }}
-          className="w-full rounded-xl bg-health py-2.5 font-semibold text-[#1b1d23]"
+          className="press w-full rounded-full bg-ink py-2.5 font-semibold text-bg"
         >
           {saved ? 'Saved' : value ? 'Update check-in' : 'Save check-in'}
         </button>
@@ -116,52 +117,18 @@ function HealthScreen() {
   );
 }
 
-function RecoveryCard() {
-  const { state, cache } = useWhoop();
-  if (state !== 'connected') return null;
-  const today = cache?.days[0];
-  return (
-    <Card title="Recovery" tint="var(--health)">
-      <div className="flex items-center gap-4">
-        <RecoveryRing value={today?.recovery} size={72} />
-        <div className="text-sm">
-          <div>
-            Sleep <b>{today?.sleepHours ?? '–'} h</b>
-          </div>
-          <div>
-            HRV <b>{today?.hrv ?? '–'} ms</b>
-          </div>
-          <div>
-            Strain <b>{today?.strain ?? '–'}</b>
-          </div>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 function HealthCard() {
   const { value } = useTodayCheckIn();
+  if (value === null) return null;
   return (
-    <>
-      <RecoveryCard />
-      <Card title="Wellbeing" tint="var(--health)">
-        {value === null ? (
-          <p className="text-sm text-ink-2">Loading…</p>
-        ) : value ? (
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {SCALES.map((s) => (
-              <div key={s.key} className="rounded-xl bg-surface-2 py-2">
-                <div className="text-xl font-bold">{value[s.key]}</div>
-                <div className="text-xs text-ink-2">{s.label}</div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-ink-2">No check-in yet today. Open Health to log one.</p>
-        )}
-      </Card>
-    </>
+    <Row
+      to="/health"
+      icon={HeartPulse}
+      tint="var(--health)"
+      title="Check-in"
+      detail={value ? SCALES.map((s) => `${s.label} ${value[s.key]}`).join(' · ') : 'How are you today? Takes 20 seconds'}
+      value={value ? undefined : 'Log'}
+    />
   );
 }
 

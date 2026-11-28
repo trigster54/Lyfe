@@ -46,7 +46,7 @@ export function BoxBreathing() {
     <div className="flex flex-col items-center gap-3 py-2">
       <div className="flex size-36 items-center justify-center">
         <div
-          className="flex size-36 items-center justify-center rounded-3xl bg-health/20 transition-transform duration-1000 ease-linear"
+          className="flex size-36 items-center justify-center rounded-2xl bg-health/20 transition-transform duration-1000 ease-linear"
           style={{ transform: `scale(${running ? scale : 0.8})` }}
         >
           <div className="text-center">
@@ -84,9 +84,7 @@ export function Grounding() {
   return (
     <div className="text-center">
       {done ? (
-        <p className="py-3 text-sm">
-          Well done. You're here, now, and you're safe in this moment. Take one more slow breath.
-        </p>
+        <p className="py-3 text-sm">Well done. You're here, now, and you're safe in this moment. Take one more slow breath.</p>
       ) : (
         <p className="py-3">
           Name <b className="text-2xl">{SENSES[step]!.n}</b> {SENSES[step]!.text}.
@@ -99,7 +97,11 @@ export function Grounding() {
           </button>
         )}
         {!done && (
-          <button type="button" onClick={() => setStep(step + 1)} className="rounded-xl bg-health px-4 py-2 text-sm font-semibold text-[#1b1d23]">
+          <button
+            type="button"
+            onClick={() => setStep(step + 1)}
+            className="press rounded-full bg-ink px-4 py-2 text-sm font-semibold text-bg"
+          >
             Done, next
           </button>
         )}

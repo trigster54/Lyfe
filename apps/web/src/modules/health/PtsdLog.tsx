@@ -51,7 +51,15 @@ function Chips({ options, value, onChange }: { options: string[]; value: string[
 
 const label = 'mb-1.5 text-sm font-medium';
 
-function TodayLog({ initial, knownTriggers, onSave }: { initial?: PtsdDay; knownTriggers: string[]; onSave: (d: PtsdDay) => Promise<void> }) {
+function TodayLog({
+  initial,
+  knownTriggers,
+  onSave,
+}: {
+  initial?: PtsdDay;
+  knownTriggers: string[];
+  onSave: (d: PtsdDay) => Promise<void>;
+}) {
   const [d, setD] = useState<PtsdDay>(initial ?? EMPTY);
   const [custom, setCustom] = useState('');
   const [saved, setSaved] = useState(false);
@@ -173,7 +181,7 @@ function TodayLog({ initial, knownTriggers, onSave }: { initial?: PtsdDay; known
             await onSave(d);
             setSaved(true);
           }}
-          className="w-full rounded-xl bg-health py-2.5 font-semibold text-[#1b1d23]"
+          className="press w-full rounded-full bg-ink py-2.5 font-semibold text-bg"
         >
           {saved ? 'Saved' : initial ? 'Update today' : 'Save today'}
         </button>
@@ -196,7 +204,11 @@ function History({ entries }: { entries: DayEntry[] }) {
         {days.map((date) => {
           const log = byDate.get(date);
           return (
-            <div key={date} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={log ? `${date}: ${log.intensity}/10` : date}>
+            <div
+              key={date}
+              className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+              title={log ? `${date}: ${log.intensity}/10` : date}
+            >
               {log?.nightmare && <Moon className="size-3 text-ink-2" aria-label="nightmare" />}
               <div
                 className={`w-full rounded-sm ${log ? 'bg-health' : 'bg-surface-2'}`}
@@ -218,7 +230,9 @@ function Patterns({ entries, whoop }: { entries: DayEntry[]; whoop: WhoopDay[] }
   return (
     <Card title="Patterns" tint="var(--health)">
       {tops.length === 0 && notes.length === 0 ? (
-        <p className="text-sm text-ink-2">Patterns will show here after about a week of logging, alongside your WHOOP sleep and recovery.</p>
+        <p className="text-sm text-ink-2">
+          Patterns will show here after about a week of logging, alongside your WHOOP sleep and recovery.
+        </p>
       ) : (
         <div className="space-y-3 text-sm">
           {tops.length > 0 && (

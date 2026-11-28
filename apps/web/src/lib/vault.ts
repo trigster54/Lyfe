@@ -94,12 +94,18 @@ export async function getMeta<T>(key: string): Promise<T | undefined> {
   return (await (await db()).get('meta', key)) as T | undefined;
 }
 
+export async function deleteMeta(key: string): Promise<void> {
+  await (await db()).delete('meta', key);
+}
+
 export async function setMeta(key: string, value: unknown): Promise<void> {
   await (await db()).put('meta', value, key);
 }
 
 /** Applies records from another device, newest write wins. Returns how many changed here. */
-export async function applyRemote(recs: (Omit<RawRecord, 'iv' | 'ct'> & { iv?: string; ct?: string; deleted?: boolean })[]): Promise<number> {
+export async function applyRemote(
+  recs: (Omit<RawRecord, 'iv' | 'ct'> & { iv?: string; ct?: string; deleted?: boolean })[],
+): Promise<number> {
   const d = await db();
   let changed = 0;
   for (const r of recs) {

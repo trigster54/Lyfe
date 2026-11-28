@@ -4,7 +4,7 @@
 
 import type { WhoopDay } from '../health/whoop';
 
-export type Goal = 'cut' | 'maintain' | 'bulk';
+export type Goal = 'cut' | 'recomp' | 'maintain' | 'bulk';
 
 export interface Profile {
   sex: 'male' | 'female';
@@ -28,8 +28,8 @@ export interface Targets {
   days: number;
 }
 
-export const GOAL_ADJUST: Record<Goal, number> = { cut: -0.15, maintain: 0, bulk: 0.1 };
-const PROTEIN_PER_KG: Record<Goal, number> = { cut: 2.2, maintain: 1.8, bulk: 1.8 };
+export const GOAL_ADJUST: Record<Goal, number> = { cut: -0.15, recomp: -0.1, maintain: 0, bulk: 0.1 };
+const PROTEIN_PER_KG: Record<Goal, number> = { cut: 2.2, recomp: 2.2, maintain: 1.8, bulk: 1.8 };
 const FAT_PER_KG = 0.8;
 
 /** Mifflin-St Jeor BMR × a light-activity factor, used until WHOOP has enough days. */

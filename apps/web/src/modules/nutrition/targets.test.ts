@@ -24,6 +24,9 @@ describe('targets', () => {
     expect(t).toMatchObject({ kcal: 2800, protein: 144, fat: 64, basis: 'whoop', days: 3 });
     expect(t.carbs).toBe(Math.round((2800 - 144 * 4 - 64 * 9) / 4));
     expect(computeTargets({ ...sam, goal: 'cut' }, days, '2026-11-28').kcal).toBe(2380);
+    const r = computeTargets({ ...sam, goal: 'recomp' }, days, '2026-11-28');
+    expect(r.kcal).toBe(2520);
+    expect(r.protein).toBe(Math.round(sam.weightKg * 2.2));
     expect(computeTargets({ ...sam, goal: 'bulk' }, [], '2026-11-28').basis).toBe('estimate');
   });
 

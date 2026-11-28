@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ScanLine, Search, X } from 'lucide-react';
 import { useVault } from '../../core/session';
+import { MealBuilder } from './MealBuilder';
 import { Scanner } from './Scanner';
 import { MEALS, getRecent, lookupBarcode, newId, portion, searchFoods, type Entry, type Food, type Meal } from './store';
 
-type Tab = 'search' | 'scan' | 'quick';
+type Tab = 'search' | 'meal' | 'scan' | 'quick';
 
 const input = 'w-full rounded-xl border border-line bg-surface-2 px-3 py-2 outline-none focus:border-food';
 
@@ -29,7 +30,7 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
     try {
       const foods = await searchFoods(q.trim());
       setResults(foods);
-      setStatus(foods.length ? '' : 'No matches. Try fewer words, or use Quick add.');
+      setStatus(foods.length ? '' : 'No matches. Try fewer words, or type it in under Meal or Quick.');
     } catch {
       setStatus("Couldn't search right now. Check your connection, or use Quick add.");
     }
@@ -97,8 +98,8 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
           <Portion food={picked} meal={meal} onBack={() => setPicked(null)} onAdd={onAdd} />
         ) : (
           <>
-            <div className="mb-3 grid grid-cols-3 rounded-xl bg-surface-2 p-1 text-sm">
-              {(['search', 'scan', 'quick'] as Tab[]).map((t) => (
+            <div className="mb-3 grid grid-cols-4 rounded-xl bg-surface-2 p-1 text-sm">
+              {(['search', 'meal', 'scan', 'quick'] as Tab[]).map((t) => (
                 <button
                   key={t}
                   onClick={() => {
@@ -107,7 +108,7 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
                   }}
                   className={`rounded-lg py-1.5 ${tab === t ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
                 >
-                  {t === 'search' ? 'Search' : t === 'scan' ? 'Scan' : 'Quick add'}
+                  {t === 'search' ? 'Search' : t === 'meal' ? 'Meal' : t === 'scan' ? 'Scan' : 'Quick'}
                 </button>
               ))}
             </div>
@@ -141,6 +142,8 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
                 </p>
               </>
             )}
+
+            {tab === 'meal' && <MealBuilder meal={meal} onAdd={onAdd} />}
 
             {tab === 'quick' && <QuickAdd meal={meal} onAdd={onAdd} note={status} />}
           </>

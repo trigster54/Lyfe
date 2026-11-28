@@ -1,3 +1,4 @@
+import { BackupNudge } from '../../ui/BackupCard';
 import { Sun } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
 import { prettyDate } from '../../lib/date';
@@ -15,6 +16,7 @@ function OverviewScreen() {
     <>
       <PageHeader title={greeting()} subtitle={prettyDate()} />
       <div className="grid gap-4 md:grid-cols-2">
+        <BackupNudge />
         {cards.map((m) => {
           const C = m.OverviewCard!;
           return <C key={m.id} />;

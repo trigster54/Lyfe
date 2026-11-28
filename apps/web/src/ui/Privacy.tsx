@@ -24,6 +24,12 @@ export function Privacy() {
         A small server run on Cloudflare holds your WHOOP access tokens so it can fetch your WHOOP data for the app, and keeps the ids of
         recent WHOOP update notifications for up to 14 days. It does not keep copies of your health records.
       </p>
+      <h2 className={h}>Backups</h2>
+      <p>
+        Backups are files you choose to save, for example to iCloud Drive or OneDrive. They contain only encrypted data and can only be
+        opened with your passcode. Lyfe does not upload backups anywhere itself.
+      </p>
+
       <h2 className={h}>Food lookups</h2>
       <p>
         When you search for a food or scan a barcode, the search text or barcode is sent through Lyfe's server to Open Food Facts, a

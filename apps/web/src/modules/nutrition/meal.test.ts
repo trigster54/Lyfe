@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchGeneric, mealName, parseLine, resolveFood, resolveGeneric, sum } from './meal';
+import { analyse, matchGeneric, mealName, parseLine, perServing, resolveFood, resolveGeneric, sum } from './meal';
 
 describe('typed meals', () => {
   it('reads amounts in different shapes', () => {
@@ -38,5 +38,20 @@ describe('typed meals', () => {
     const food = { code: '1', name: 'Protein bar', per100: { kcal: 350, protein: 30, carbs: 35, fat: 10 }, servingG: 60 };
     expect(resolveFood(parseLine('1 protein bar')!, food).grams).toBe(60);
     expect(resolveFood(parseLine('30g protein bar')!, food).totals.kcal).toBe(105);
+  });
+});
+
+describe('analyse', () => {
+  it('uses built-in foods, falls back to search, and splits per serving', async () => {
+    const search = async (q: string) =>
+      q.includes('bar') ? [{ code: '1', name: 'Bar', per100: { kcal: 400, protein: 30, carbs: 40, fat: 10 }, servingG: 50 }] : [];
+    const items = await analyse('200g chicken breast\n1 protein bar\nmystery thing', search);
+    expect(items.map((i) => i.source)).toEqual(['built-in', 'open-food-facts', 'unknown']);
+    expect(
+      perServing(
+        items.filter((i) => i.source !== 'unknown'),
+        2,
+      ),
+    ).toEqual({ kcal: Math.round((212 + 200) / 2), protein: Math.round((48 + 15) / 2), carbs: 10, fat: Math.round((2.2 + 5) / 2) });
   });
 });

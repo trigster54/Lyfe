@@ -247,3 +247,30 @@ export const unknown = (line: ParsedLine): Resolved => {
   const z = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
   return { line, name: line.name, grams: line.grams ?? 0, totals: z, per100: z, source: 'unknown' };
 };
+
+/** Work out every line of a typed list: built-in foods first, then a food search (e.g. Open Food Facts). */
+export async function analyse(text: string, search: (q: string) => Promise<Food[]>): Promise<Resolved[]> {
+  const lines = text
+    .split('\n')
+    .map(parseLine)
+    .filter((l) => l !== null);
+  return Promise.all(
+    lines.map(async (l) => {
+      const g = resolveGeneric(l);
+      if (g) return g;
+      try {
+        const [f] = await search(l.name);
+        return f ? resolveFood(l, f) : unknown(l);
+      } catch {
+        return unknown(l);
+      }
+    }),
+  );
+}
+
+/** Per-serving totals for a recipe made of these lines. */
+export function perServing(items: Resolved[], serves: number): Totals {
+  const t = sum(items.map((i) => i.totals));
+  const n = Math.max(1, serves);
+  return { kcal: Math.round(t.kcal / n), protein: Math.round(t.protein / n), carbs: Math.round(t.carbs / n), fat: Math.round(t.fat / n) };
+}

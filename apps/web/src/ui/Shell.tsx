@@ -68,7 +68,8 @@ export function Shell() {
       </aside>
 
       <main className="pt-safe-6 min-w-0 flex-1 touch-pan-y px-4 pb-32 md:px-10 md:pb-10">
-        <div key={pathname} className="enter mx-auto w-full max-w-3xl">
+        <div id="sheet-slot" className="mx-auto w-full max-w-3xl" />
+        <div key={pathname} className="page enter mx-auto w-full max-w-3xl">
           <Outlet key={rev} />
         </div>
       </main>

@@ -4,6 +4,7 @@ import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
 import { Card } from '../../ui/Card';
 import { Scanner } from './Scanner';
+import { Sheet } from '../../ui/Sheet';
 import {
   LOCATIONS,
   addDays,
@@ -65,126 +66,113 @@ function ItemSheet({ initial, onSave, onClose }: { initial?: PantryItem; onSave:
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label={initial ? 'Edit item' : 'Add to pantry'}
-        className="pb-safe max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 md:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{initial ? 'Edit item' : 'Add to pantry'}</h2>
-          <button onClick={onClose} aria-label="Close" className="text-ink-2">
-            <X className="size-5" />
-          </button>
-        </div>
-        <div className="space-y-3 text-sm">
-          {scan ? (
-            <Scanner onCode={onCode} />
-          ) : (
-            !initial && (
+    <Sheet title={initial ? 'Edit item' : 'Add to pantry'} onClose={onClose}>
+      <div className="space-y-3 text-sm">
+        {scan ? (
+          <Scanner onCode={onCode} />
+        ) : (
+          !initial && (
+            <button
+              type="button"
+              onClick={() => setScan(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2.5"
+            >
+              <ScanLine className="size-4" /> Scan barcode
+            </button>
+          )
+        )}
+        {msg && <p className="text-ink-2">{msg}</p>}
+        <label className="block">
+          Name
+          <input
+            className={`${input} mt-1`}
+            placeholder="e.g. Semi-skimmed milk"
+            value={it.name}
+            onChange={(e) => setIt({ ...it, name: e.target.value })}
+          />
+        </label>
+        <div>
+          Where
+          <div className="mt-1 grid grid-cols-3 gap-1.5">
+            {LOCATIONS.map((l) => (
               <button
+                key={l.id}
                 type="button"
-                onClick={() => setScan(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2.5"
+                onClick={() => setIt({ ...it, location: l.id })}
+                className={`rounded-xl border py-2 ${it.location === l.id ? 'border-food bg-food/15 font-semibold' : 'border-line'}`}
               >
-                <ScanLine className="size-4" /> Scan barcode
-              </button>
-            )
-          )}
-          {msg && <p className="text-ink-2">{msg}</p>}
-          <label className="block">
-            Name
-            <input
-              className={`${input} mt-1`}
-              placeholder="e.g. Semi-skimmed milk"
-              value={it.name}
-              onChange={(e) => setIt({ ...it, name: e.target.value })}
-            />
-          </label>
-          <div>
-            Where
-            <div className="mt-1 grid grid-cols-3 gap-1.5">
-              {LOCATIONS.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => setIt({ ...it, location: l.id })}
-                  className={`rounded-xl border py-2 ${it.location === l.id ? 'border-food bg-food/15 font-semibold' : 'border-line'}`}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className="block">
-            Best before
-            <input
-              type="date"
-              className={`${input} mt-1`}
-              value={it.bestBefore ?? ''}
-              onChange={(e) => setIt({ ...it, bestBefore: e.target.value || undefined })}
-            />
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              ['+3 days', 3],
-              ['+1 week', 7],
-              ['+2 weeks', 14],
-              ['+1 month', 30],
-            ].map(([l, n]) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setIt({ ...it, bestBefore: addDays(today, n as number) })}
-                className="rounded-full border border-line px-3 py-1 text-xs"
-              >
-                {l}
+                {l.label}
               </button>
             ))}
-            {it.bestBefore && (
-              <button
-                type="button"
-                onClick={() => setIt({ ...it, bestBefore: undefined })}
-                className="rounded-full px-3 py-1 text-xs text-ink-2 underline"
-              >
-                No date
-              </button>
-            )}
           </div>
-          <label className="block">
-            How many
-            <div className="mt-1 flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Fewer"
-                onClick={() => setIt({ ...it, qty: Math.max(1, it.qty - 1) })}
-                className="size-9 rounded-xl border border-line"
-              >
-                −
-              </button>
-              <span className="w-8 text-center font-semibold">{it.qty}</span>
-              <button
-                type="button"
-                aria-label="More"
-                onClick={() => setIt({ ...it, qty: it.qty + 1 })}
-                className="size-9 rounded-xl border border-line"
-              >
-                +
-              </button>
-            </div>
-          </label>
-          <button
-            type="button"
-            disabled={!it.name.trim()}
-            onClick={() => onSave({ ...it, name: it.name.trim() })}
-            className="press w-full rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50"
-          >
-            {initial ? 'Save' : 'Add to pantry'}
-          </button>
         </div>
+        <label className="block">
+          Best before
+          <input
+            type="date"
+            className={`${input} mt-1`}
+            value={it.bestBefore ?? ''}
+            onChange={(e) => setIt({ ...it, bestBefore: e.target.value || undefined })}
+          />
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            ['+3 days', 3],
+            ['+1 week', 7],
+            ['+2 weeks', 14],
+            ['+1 month', 30],
+          ].map(([l, n]) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setIt({ ...it, bestBefore: addDays(today, n as number) })}
+              className="rounded-full border border-line px-3 py-1 text-xs"
+            >
+              {l}
+            </button>
+          ))}
+          {it.bestBefore && (
+            <button
+              type="button"
+              onClick={() => setIt({ ...it, bestBefore: undefined })}
+              className="rounded-full px-3 py-1 text-xs text-ink-2 underline"
+            >
+              No date
+            </button>
+          )}
+        </div>
+        <label className="block">
+          How many
+          <div className="mt-1 flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Fewer"
+              onClick={() => setIt({ ...it, qty: Math.max(1, it.qty - 1) })}
+              className="size-9 rounded-xl border border-line"
+            >
+              −
+            </button>
+            <span className="w-8 text-center font-semibold">{it.qty}</span>
+            <button
+              type="button"
+              aria-label="More"
+              onClick={() => setIt({ ...it, qty: it.qty + 1 })}
+              className="size-9 rounded-xl border border-line"
+            >
+              +
+            </button>
+          </div>
+        </label>
+        <button
+          type="button"
+          disabled={!it.name.trim()}
+          onClick={() => onSave({ ...it, name: it.name.trim() })}
+          className="press w-full rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50"
+        >
+          {initial ? 'Save' : 'Add to pantry'}
+        </button>
       </div>
-    </div>
+    </Sheet>
   );
 }
 

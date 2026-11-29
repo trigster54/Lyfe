@@ -1,10 +1,8 @@
 import { Row } from '../../ui/List';
-import { AskClaude } from '../../ui/AskClaude';
-import { nutritionPrompt } from '../../lib/coach';
 import { Dial } from '../../ui/Dial';
 import { Tabs } from '../../ui/Tabs';
 import { useCallback, useEffect, useState } from 'react';
-import { Apple, Plus, Refrigerator, Trash2 } from 'lucide-react';
+import { Apple, ChevronRight, Plus, Refrigerator, Sparkles, Trash2 } from 'lucide-react';
 import type { LyfeModule } from '../../core/modules';
 import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
@@ -12,6 +10,7 @@ import { Card, PageHeader } from '../../ui/Card';
 import { getCache, type WhoopDay } from '../health/whoop';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AddFood } from './AddFood';
+import { FoodChat } from './FoodChat';
 import { PantryTab, usePantry } from './Pantry';
 import { PlanTab } from './Plan';
 import { ShoppingTab } from './Shopping';
@@ -206,7 +205,16 @@ function LogView() {
         >
           <Plus size={18} /> Add food
         </button>
-        {targets && <AskClaude label="Ask Claude what to eat" build={nutritionPrompt} tint="var(--food)" />}
+        <Link to="/nutrition?tab=ask" replace className="press flex min-h-[60px] w-full items-center gap-3 panel px-4 py-3 text-left">
+          <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-food/15 text-food">
+            <Sparkles className="size-[17px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-medium">Ask about food</span>
+            <span className="block truncate text-[13px] text-ink-2">Meal plans, fridge ideas, snacks, swaps</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-ink-2/50" />
+        </Link>
 
         <section className="overflow-hidden panel [&>*+*]:border-t [&>*+*]:border-white/[0.06]">
           {MEALS.map((m) => {
@@ -272,6 +280,7 @@ function LogView() {
 
 const TABS = [
   { id: 'log', label: 'Log' },
+  { id: 'ask', label: 'Ask' },
   { id: 'plan', label: 'Plan' },
   { id: 'pantry', label: 'Pantry' },
   { id: 'shop', label: 'Shop' },
@@ -286,6 +295,7 @@ function NutritionScreen() {
       <PageHeader title="Nutrition" subtitle="Fuel that matches your day" />
       <Tabs tabs={TABS} value={tab} onChange={(id) => setParams(id === 'log' ? {} : { tab: id }, { replace: true })} />
       {tab === 'log' && <LogView />}
+      {tab === 'ask' && <FoodChat />}
       {tab === 'plan' && <PlanTab />}
       {tab === 'pantry' && <PantryTab />}
       {tab === 'shop' && <ShoppingTab />}

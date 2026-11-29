@@ -142,6 +142,90 @@ export async function nutritionPrompt(v: Vault): Promise<string> {
     .trim();
 }
 
+/** Everything the food chat knows about today, loaded once so the message updates as you type. */
+export interface FoodContext {
+  profile?: Profile;
+  targets?: ReturnType<typeof computeTargets>;
+  eaten: { kcal: number; protein: number; carbs: number; fat: number };
+  foods: string[];
+  training: string[];
+  recovery?: number | null;
+  strain?: number | null;
+  useSoon: string[];
+  /** Fridge and cupboard items from the pantry, for the "what's in" box. */
+  stock: string[];
+}
+
+export async function foodContext(v: Vault): Promise<FoodContext> {
+  const today = todayId();
+  const [cache, profile, day, pantry, club, logs] = await Promise.all([
+    getCache(v),
+    v.get<Profile>(PROFILE, 'me'),
+    getDay(v, today),
+    v.list<PantryItem>(PANTRY),
+    v.get<ClubSession[]>(CLUB, 'schedule'),
+    v.list<ClubLog>(CLUB_LOG),
+  ]);
+  const days = cache?.days ?? [];
+  const items = pantry.map((r) => r.value);
+  const now = new Date().toTimeString().slice(0, 5);
+  return {
+    profile: profile ?? undefined,
+    targets: profile ? computeTargets(profile, days, today) : undefined,
+    eaten: totals(day.entries),
+    foods: day.entries.map((e) =>
+      e.items ? `${e.name} (${e.items.map((i) => `${i.grams} g ${i.name}`).join(', ')})` : e.grams ? `${e.name} (${e.grams} g)` : e.name,
+    ),
+    training: sessionsOn(club ?? DEFAULT_CLUB, today).map((s) => {
+      const l = logs.find((r) => r.id === `${today}:${s.id}`)?.value;
+      const when = l ? l.status : s.end <= now ? 'earlier today' : s.start <= now ? 'on now' : 'coming up';
+      return `${s.start}–${s.end} ${s.name} (${when})`;
+    }),
+    recovery: days[0]?.date === today ? days[0].recovery : undefined,
+    strain: days[0]?.date === today ? days[0].strain : undefined,
+    useSoon: expiringSoon(items, today).map((i) => i.name),
+    stock: items.filter((i) => i.location !== 'freezer' && i.qty > 0).map((i) => i.name),
+  };
+}
+
+/** The food chat message: Sam's question first, then today's numbers so Claude can answer properly. */
+export function foodChatPrompt(c: FoodContext, ask: string, fridge: string): string {
+  const r = Math.round;
+  const t = c.targets;
+  const left = t && {
+    kcal: t.kcal - c.eaten.kcal,
+    protein: t.protein - c.eaten.protein,
+    carbs: t.carbs - c.eaten.carbs,
+    fat: t.fat - c.eaten.fat,
+  };
+  const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return [
+    ask.trim() || 'What should I eat next?',
+    '',
+    `Answer as my nutrition coach. Be practical and brief: real meals with rough grams and macros, UK supermarket and student-budget friendly. If you suggest a meal, also give it as one line I can paste into my food log, like "200g chicken breast, 75g rice, 100g broccoli".`,
+    '',
+    `It's ${time}. ${ABOUT}`,
+    c.profile
+      ? `Goal: ${GOAL[c.profile.goal]}. ${c.profile.age} y, ${c.profile.sex}, ${c.profile.heightCm} cm, ${c.profile.weightKg} kg.${c.profile.notes ? ` Dietary notes: ${c.profile.notes}.` : ''}`
+      : null,
+    t
+      ? `Today's target: ${t.kcal} kcal, ${t.protein} g protein, ${t.carbs} g carbs, ${t.fat} g fat. This keeps me in a deficit against my expected burn of ${t.projected} kcal (${t.basis === 'whoop' ? 'from WHOOP' : 'estimated'}).`
+      : null,
+    `Eaten so far: ${r(c.eaten.kcal)} kcal, ${r(c.eaten.protein)} g protein, ${r(c.eaten.carbs)} g carbs, ${r(c.eaten.fat)} g fat.`,
+    left
+      ? `Left today: ${r(left.kcal)} kcal, ${r(Math.max(0, left.protein))} g protein, ${r(Math.max(0, left.carbs))} g carbs, ${r(Math.max(0, left.fat))} g fat.`
+      : null,
+    c.foods.length ? `Logged today: ${c.foods.join(', ')}.` : 'Nothing logged yet today.',
+    c.training.length ? `Training today: ${c.training.join('; ')}.` : 'No club training today.',
+    c.recovery != null || c.strain != null ? `WHOOP today: recovery ${c.recovery ?? '?'}%, strain ${c.strain ?? '?'}.` : null,
+    fridge.trim() ? `What I've got in: ${fridge.trim().replace(/\s*\n\s*/g, ', ')}.` : null,
+    c.useSoon.length ? `Needs using up soon: ${c.useSoon.join(', ')}.` : null,
+  ]
+    .filter((l) => l !== null)
+    .join('\n')
+    .trim();
+}
+
 /** A short "how should today go" prompt for the Daily outlook banner. No PTSD or finance data. */
 export async function dailyPrompt(v: Vault): Promise<string> {
   const today = todayId();

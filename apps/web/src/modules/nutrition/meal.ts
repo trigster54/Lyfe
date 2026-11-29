@@ -101,6 +101,42 @@ export const GENERIC: Generic[] = [
   g('Mayonnaise', ['mayo', 'mayonnaise'], 680, 1, 1.5, 75),
   g('Ketchup', ['ketchup'], 110, 1.2, 25, 0.1),
   g('Dark chocolate', ['dark chocolate', 'chocolate'], 550, 7, 46, 36),
+  // More everyday foods, so free-text meals need Open Food Facts less often
+  g('Cream cheese, light', ['light cream cheese', 'cream cheese light', 'soft cheese light', 'light soft cheese', 'philadelphia light'], 150, 7.5, 4.5, 11),
+  g('Cream cheese', ['cream cheese', 'soft cheese', 'philadelphia'], 235, 5.5, 3.5, 22),
+  g('Feta', ['feta'], 265, 15, 1.5, 22),
+  g('Halloumi', ['halloumi'], 320, 21, 2, 25),
+  g('Sausage, pork', ['sausage', 'sausages'], 280, 13, 9, 21, 57),
+  g('Chorizo', ['chorizo'], 450, 24, 2, 38),
+  g('Salmon fillet, smoked', ['smoked salmon'], 180, 23, 0, 10),
+  g('Hummus', ['hummus', 'houmous'], 300, 7, 12, 25),
+  g('Crumpet', ['crumpet', 'crumpets'], 190, 6, 38, 0.8, 55),
+  g('English muffin', ['english muffin'], 230, 9.5, 43, 2, 65),
+  g('Pitta', ['pitta', 'pita'], 255, 9, 51, 1.2, 60),
+  g('Naan', ['naan'], 285, 8.5, 50, 6, 130),
+  g('Couscous, dry', ['couscous'], 360, 13, 72, 2),
+  g('Quinoa, dry', ['quinoa'], 368, 14, 64, 6),
+  g('Chips, oven', ['chips', 'oven chips', 'fries'], 160, 2.7, 26, 5),
+  g('Crisps', ['crisps'], 530, 6, 52, 33, 25),
+  g('Protein bar', ['protein bar'], 360, 32, 35, 12, 60),
+  g('Flapjack', ['flapjack'], 450, 6, 60, 20, 70),
+  g('Rice cake', ['rice cake', 'rice cakes'], 390, 8, 82, 3, 8),
+  g('Grapes', ['grapes'], 67, 0.6, 16, 0.1),
+  g('Pear', ['pear', 'pears'], 57, 0.4, 15, 0.1, 170),
+  g('Carrot', ['carrot', 'carrots'], 41, 0.9, 10, 0.2, 60),
+  g('Sweetcorn', ['sweetcorn', 'corn'], 86, 3.2, 19, 1.2),
+  g('Peas', ['peas'], 80, 5.4, 14, 0.4),
+  g('Green beans', ['green beans'], 31, 1.8, 7, 0.1),
+  g('Cucumber', ['cucumber'], 15, 0.7, 3.6, 0.1),
+  g('Edamame', ['edamame'], 121, 12, 9, 5),
+  g('Orange juice', ['orange juice', 'oj', 'juice'], 45, 0.7, 10, 0.2),
+  g('Coffee with milk', ['latte', 'flat white', 'cappuccino'], 55, 3.4, 5, 2, 300),
+  g('Sugar', ['sugar'], 400, 0, 100, 0, 4),
+  g('Granola bar', ['granola bar', 'cereal bar'], 430, 7, 64, 16, 35),
+  g('Ice cream', ['ice cream'], 210, 3.5, 25, 11),
+  g('Pizza', ['pizza'], 260, 11, 32, 10),
+  g('Burrito', ['burrito'], 200, 9, 25, 7, 350),
+  g('Sushi', ['sushi'], 150, 6, 28, 1.5, 30),
 ];
 
 /** Grams per unit. Spoons are level household measures; ml are treated as grams. */
@@ -122,6 +158,12 @@ const UNITS: Record<string, number> = {
   cup: 240,
   cups: 240,
   oz: 28.35,
+  pint: 568,
+  pints: 568,
+  handful: 30,
+  handfuls: 30,
+  scoop: 30,
+  scoops: 30,
 };
 
 export interface ParsedLine {
@@ -186,7 +228,11 @@ export interface Resolved {
   grams: number;
   totals: Totals;
   per100: Totals;
-  source: 'built-in' | 'open-food-facts' | 'unknown';
+  source: 'built-in' | 'open-food-facts' | 'manual' | 'unknown';
+  /** Why this one needs a look, shown under it. */
+  note?: string;
+  /** Other products that fit what was typed, to swap to. */
+  alts?: Food[];
 }
 
 export const scale = (per100: Totals, grams: number): Totals => ({
@@ -210,15 +256,17 @@ export function resolveGeneric(line: ParsedLine): Resolved | null {
   return { line, name: f.name, grams, totals: scale(f.per100, grams), per100: f.per100, source: 'built-in' };
 }
 
-export function resolveFood(line: ParsedLine, food: Food): Resolved {
-  const grams = gramsFor(line, food.servingG) ?? 100;
+export function resolveFood(line: ParsedLine, food: Food, alts?: Food[]): Resolved {
+  // "1 Warburtons bagel": the pack's serving, or else the usual size of that kind of food.
+  const grams = gramsFor(line, food.servingG ?? matchGeneric(line.name)?.each) ?? 100;
   return {
     line,
-    name: food.brand ? `${food.name} (${food.brand})` : food.name,
+    name: food.brand && !food.name.toLowerCase().includes(food.brand.toLowerCase()) ? `${food.brand} ${food.name}` : food.name,
     grams,
     totals: scale(food.per100, grams),
     per100: food.per100,
     source: 'open-food-facts',
+    alts,
   };
 }
 
@@ -235,10 +283,20 @@ export function sum(items: Totals[]): Totals {
   return { kcal: Math.round(t.kcal), protein: Math.round(t.protein), carbs: Math.round(t.carbs), fat: Math.round(t.fat) };
 }
 
+/** For naming a meal: products keep the words you typed ("Warburtons bagel"), not the pack's full title. */
+export const nameParts = (items: Resolved[]) =>
+  items
+    .filter((i) => i.source !== 'unknown')
+    .map((i) =>
+      i.source === 'open-food-facts' || i.source === 'manual'
+        ? { name: i.line.name.replace(/^(of\s+)/i, '').replace(/^./, (c) => c.toUpperCase()), keepCase: true }
+        : { name: i.name },
+    );
+
 /** A short name for the meal from its first ingredients, e.g. "Chicken breast, rice & broccoli". */
-export function mealName(items: { name: string }[]): string {
-  const first = (s: string) => s.split(',')[0] ?? s;
-  const n = items.slice(0, 3).map((i, k) => (k === 0 ? first(i.name) : first(i.name).toLowerCase()));
+export function mealName(items: { name: string; keepCase?: boolean }[]): string {
+  const first = (s: string) => (s.split(',')[0] ?? s).replace(/\s*\(.*\)$/, '');
+  const n = items.slice(0, 3).map((i, k) => (k === 0 || i.keepCase ? first(i.name) : first(i.name).toLowerCase()));
   return n.length <= 1 ? (n[0] ?? 'Meal') : `${n.slice(0, -1).join(', ')} & ${n[n.length - 1]}`;
 }
 

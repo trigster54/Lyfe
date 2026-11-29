@@ -11,7 +11,7 @@ const input = 'w-full rounded-xl border border-line bg-surface-2 px-3 py-2 outli
 
 export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onAdd: (e: Entry, f?: Food) => void; onClose: () => void }) {
   const vault = useVault();
-  const [tab, setTab] = useState<Tab>('search');
+  const [tab, setTab] = useState<Tab>('meal');
   const [meal, setMeal] = useState<Meal>(initialMeal);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Food[] | null>(null);
@@ -30,7 +30,7 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
     try {
       const foods = await searchFoods(q.trim());
       setResults(foods);
-      setStatus(foods.length ? '' : 'No matches. Try fewer words, or type it in under Meal or Quick.');
+      setStatus(foods.length ? '' : 'No matches. Try fewer words, or type it in under Type or Quick.');
     } catch {
       setStatus("Couldn't search right now. Check your connection, or use Quick add.");
     }
@@ -99,7 +99,7 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
         ) : (
           <>
             <div className="mb-3 grid grid-cols-4 rounded-xl bg-surface-2 p-1 text-sm">
-              {(['search', 'meal', 'scan', 'quick'] as Tab[]).map((t) => (
+              {(['meal', 'search', 'scan', 'quick'] as Tab[]).map((t) => (
                 <button
                   key={t}
                   onClick={() => {
@@ -108,7 +108,7 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
                   }}
                   className={`rounded-lg py-1.5 ${tab === t ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
                 >
-                  {t === 'search' ? 'Search' : t === 'meal' ? 'Meal' : t === 'scan' ? 'Scan' : 'Quick'}
+                  {t === 'search' ? 'Search' : t === 'meal' ? 'Type' : t === 'scan' ? 'Scan' : 'Quick'}
                 </button>
               ))}
             </div>

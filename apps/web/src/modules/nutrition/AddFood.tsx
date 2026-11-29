@@ -3,6 +3,7 @@ import { ScanLine, Search, X } from 'lucide-react';
 import { useVault } from '../../core/session';
 import { MealBuilder } from './MealBuilder';
 import { Scanner } from './Scanner';
+import { Sheet } from '../../ui/Sheet';
 import { MEALS, getRecent, lookupBarcode, newId, portion, searchFoods, type Entry, type Food, type Meal } from './store';
 
 type Tab = 'search' | 'meal' | 'scan' | 'quick';
@@ -68,88 +69,74 @@ export function AddFood({ meal: initialMeal, onAdd, onClose }: { meal: Meal; onA
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
-      <div
-        className="pb-safe max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-surface p-4 md:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-label="Add food"
-      >
-        <header className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Add food</h2>
-          <button onClick={onClose} aria-label="Close" className="text-ink-2">
-            <X className="size-5" />
+    <Sheet title="Add food" onClose={onClose}>
+      <div className="mb-3 flex gap-1.5 overflow-x-auto">
+        {MEALS.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => setMeal(m.id)}
+            className={`rounded-full border px-3 py-1 text-xs ${meal === m.id ? 'border-food bg-food/15 font-semibold' : 'border-line text-ink-2'}`}
+          >
+            {m.label}
           </button>
-        </header>
-
-        <div className="mb-3 flex gap-1.5 overflow-x-auto">
-          {MEALS.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => setMeal(m.id)}
-              className={`rounded-full border px-3 py-1 text-xs ${meal === m.id ? 'border-food bg-food/15 font-semibold' : 'border-line text-ink-2'}`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-
-        {picked ? (
-          <Portion food={picked} meal={meal} onBack={() => setPicked(null)} onAdd={onAdd} />
-        ) : (
-          <>
-            <div className="mb-3 grid grid-cols-4 rounded-xl bg-surface-2 p-1 text-sm">
-              {(['search', 'meal', 'scan', 'quick'] as Tab[]).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => {
-                    setTab(t);
-                    setStatus('');
-                  }}
-                  className={`rounded-lg py-1.5 ${tab === t ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
-                >
-                  {t === 'search' ? 'Search' : t === 'meal' ? 'Meal' : t === 'scan' ? 'Scan' : 'Quick'}
-                </button>
-              ))}
-            </div>
-
-            {tab === 'search' && (
-              <>
-                <form onSubmit={search} className="mb-2 flex gap-2">
-                  <input className={input} placeholder="e.g. Greek yogurt" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-                  <button className="press rounded-full bg-ink px-3 text-bg" aria-label="Search">
-                    <Search className="size-4" />
-                  </button>
-                </form>
-                {status && <p className="py-2 text-sm text-ink-2">{status}</p>}
-                {results
-                  ? list(results)
-                  : recent.length > 0 && (
-                      <>
-                        <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-2">Recent</h3>
-                        {list(recent)}
-                      </>
-                    )}
-              </>
-            )}
-
-            {tab === 'scan' && (
-              <>
-                <Scanner onCode={onCode} />
-                {status && <p className="mt-2 text-center text-sm">{status}</p>}
-                <p className="mt-2 flex items-center justify-center gap-1 text-xs text-ink-2">
-                  <ScanLine className="size-3.5" /> Food data from Open Food Facts
-                </p>
-              </>
-            )}
-
-            {tab === 'meal' && <MealBuilder meal={meal} onAdd={onAdd} />}
-
-            {tab === 'quick' && <QuickAdd meal={meal} onAdd={onAdd} note={status} />}
-          </>
-        )}
+        ))}
       </div>
-    </div>
+
+      {picked ? (
+        <Portion food={picked} meal={meal} onBack={() => setPicked(null)} onAdd={onAdd} />
+      ) : (
+        <>
+          <div className="mb-3 grid grid-cols-4 rounded-xl bg-surface-2 p-1 text-sm">
+            {(['search', 'meal', 'scan', 'quick'] as Tab[]).map((t) => (
+              <button
+                key={t}
+                onClick={() => {
+                  setTab(t);
+                  setStatus('');
+                }}
+                className={`rounded-lg py-1.5 ${tab === t ? 'bg-surface font-semibold shadow-sm' : 'text-ink-2'}`}
+              >
+                {t === 'search' ? 'Search' : t === 'meal' ? 'Meal' : t === 'scan' ? 'Scan' : 'Quick'}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'search' && (
+            <>
+              <form onSubmit={search} className="mb-2 flex gap-2">
+                <input className={input} placeholder="e.g. Greek yogurt" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+                <button className="press rounded-full bg-ink px-3 text-bg" aria-label="Search">
+                  <Search className="size-4" />
+                </button>
+              </form>
+              {status && <p className="py-2 text-sm text-ink-2">{status}</p>}
+              {results
+                ? list(results)
+                : recent.length > 0 && (
+                    <>
+                      <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-2">Recent</h3>
+                      {list(recent)}
+                    </>
+                  )}
+            </>
+          )}
+
+          {tab === 'scan' && (
+            <>
+              <Scanner onCode={onCode} />
+              {status && <p className="mt-2 text-center text-sm">{status}</p>}
+              <p className="mt-2 flex items-center justify-center gap-1 text-xs text-ink-2">
+                <ScanLine className="size-3.5" /> Food data from Open Food Facts
+              </p>
+            </>
+          )}
+
+          {tab === 'meal' && <MealBuilder meal={meal} onAdd={onAdd} />}
+
+          {tab === 'quick' && <QuickAdd meal={meal} onAdd={onAdd} note={status} />}
+        </>
+      )}
+    </Sheet>
   );
 }
 

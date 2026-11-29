@@ -3,9 +3,11 @@ import { Check, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
 import { useVault } from '../../core/session';
 import { todayId } from '../../lib/date';
 import { Card } from '../../ui/Card';
+import { Sheet } from '../../ui/Sheet';
 import { addDays, listPantry, statusLabel, type PantryItem } from './pantry';
 import { deleteRecipe, getPlans, ideas, listRecipes, savePlan, saveRecipe, type DayPlan, type Recipe } from './recipes';
-import { MEALS, addEntry, getDay, newId, type Meal } from './store';
+import { analyse, perServing } from './meal';
+import { MEALS, addEntry, getDay, newId, searchFoods, type Meal } from './store';
 
 const input = 'w-full rounded-xl border border-line bg-surface-2 px-3 py-2 outline-none focus:border-food';
 const SLOTS = MEALS;
@@ -58,38 +60,90 @@ function Picker({
   recipes: Recipe[];
   pantry: PantryItem[];
   today: string;
-  onPick: (r: Recipe) => void;
+  onPick: (r: Recipe, isNew?: boolean) => void;
   onClose: () => void;
 }) {
-  const ranked = ideas(recipes, pantry, today);
+  const [q, setQ] = useState('');
+  const [own, setOwn] = useState({ name: '', ingredients: '' });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const ranked = ideas(recipes, pantry, today).filter(
+    ({ recipe }) => !q.trim() || recipe.name.toLowerCase().includes(q.trim().toLowerCase()),
+  );
+
+  async function planOwn() {
+    const name = own.name.trim();
+    if (!name) return;
+    setBusy(true);
+    const items = own.ingredients.trim() ? await analyse(own.ingredients, searchFoods) : [];
+    const known = items.filter((i) => i.source !== 'unknown');
+    setBusy(false);
+    if (items.length && !known.length) {
+      setNote('Couldn\'t work out any of those ingredients. Try weights like "150g chicken".');
+      return;
+    }
+    onPick(
+      {
+        id: newId(),
+        name,
+        serves: 1,
+        ingredients: known.map((i) => ({ name: i.name.toLowerCase(), qty: `${i.grams} g` })),
+        perServing: perServing(known, 1),
+      },
+      true,
+    );
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label={title}
-        className="pb-safe max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 md:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="text-ink-2">
-            <X className="size-5" />
-          </button>
-        </div>
-        <ul className="divide-y divide-line">
-          {ranked.map(({ recipe, usesUp, missing }) => (
-            <li key={recipe.id}>
-              <button onClick={() => onPick(recipe)} className="w-full py-2.5 text-left">
-                <div className="text-sm font-medium">{recipe.name}</div>
-                <Macros r={recipe} />
-                {usesUp.length > 0 && <div className="text-xs text-food">Uses up {usesUp.map((u) => u.name).join(', ')}</div>}
-                {missing.length > 0 && <div className="text-xs text-ink-2">Need {missing.join(', ')}</div>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+    <Sheet title={title} onClose={onClose}>
+      <section className="panel mb-4 space-y-2 p-4 text-sm">
+        <h2 className="text-[15px] font-semibold">Type your own</h2>
+        <input
+          className={input}
+          aria-label="Meal name"
+          placeholder="e.g. Chicken stir fry"
+          value={own.name}
+          onChange={(e) => setOwn({ ...own, name: e.target.value })}
+        />
+        <textarea
+          className={`${input} font-mono text-sm leading-relaxed`}
+          aria-label="Ingredients (optional)"
+          rows={4}
+          placeholder={'Ingredients with amounts (optional)\n150g chicken breast\n75g noodles\n100g stir fry veg'}
+          value={own.ingredients}
+          onChange={(e) => setOwn({ ...own, ingredients: e.target.value })}
+        />
+        {note && <p className="text-xs text-ink-2">{note}</p>}
+        <button
+          type="button"
+          disabled={!own.name.trim() || busy}
+          onClick={planOwn}
+          className="press w-full rounded-full bg-ink py-2.5 font-semibold text-bg disabled:opacity-50"
+        >
+          {busy ? 'Working it out…' : 'Plan this meal'}
+        </button>
+        <p className="text-xs text-ink-2">It's saved to your recipes too, with macros worked out from the ingredients.</p>
+      </section>
+      <input
+        className={`${input} mb-2`}
+        aria-label="Search recipes"
+        placeholder="Search your recipes"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <ul className="divide-y divide-line">
+        {ranked.map(({ recipe, usesUp, missing }) => (
+          <li key={recipe.id}>
+            <button onClick={() => onPick(recipe)} className="w-full py-2.5 text-left">
+              <div className="text-sm font-medium">{recipe.name}</div>
+              <Macros r={recipe} />
+              {usesUp.length > 0 && <div className="text-xs text-food">Uses up {usesUp.map((u) => u.name).join(', ')}</div>}
+              {missing.length > 0 && <div className="text-xs text-ink-2">Need {missing.join(', ')}</div>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }
 
@@ -106,10 +160,25 @@ function RecipeForm({ initial, onSave, onCancel }: { initial?: Recipe; onSave: (
   });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const n = (s: string) => Number(s) || 0;
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  async function workOut() {
+    setBusy(true);
+    const items = await analyse(f.ingredients, searchFoods);
+    setBusy(false);
+    const known = items.filter((i) => i.source !== 'unknown');
+    if (!known.length) return setNote('Add ingredients with amounts first, e.g. "150g chicken breast".');
+    const p = perServing(known, n(f.serves));
+    setF((x) => ({ ...x, kcal: String(p.kcal), protein: String(p.protein), carbs: String(p.carbs), fat: String(p.fat) }));
+    const missed = items.filter((i) => i.source === 'unknown').map((i) => i.line.name);
+    setNote(
+      missed.length ? `Couldn't find: ${missed.join(', ')}. Add those yourself.` : 'Worked out per serving. Check and adjust if needed.',
+    );
+  }
   return (
     <Card title={initial ? 'Edit recipe' : 'New recipe'} tint="var(--food)">
       <div className="space-y-2 text-sm">
-        <input className={input} placeholder="Recipe name" value={f.name} onChange={set('name')} />
+        <input className={input} aria-label="Recipe name" placeholder="Recipe name" value={f.name} onChange={set('name')} />
         <label className="flex items-center gap-2">
           Serves
           <input className={`${input} w-20`} inputMode="numeric" value={f.serves} onChange={set('serves')} />
@@ -121,7 +190,18 @@ function RecipeForm({ initial, onSave, onCancel }: { initial?: Recipe; onSave: (
           value={f.ingredients}
           onChange={set('ingredients')}
         />
-        <div className="text-xs text-ink-2">Per serving</div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-ink-2">Per serving</span>
+          <button
+            type="button"
+            disabled={!f.ingredients.trim() || busy}
+            onClick={workOut}
+            className="rounded-full border border-line px-3 py-1 text-xs font-medium disabled:opacity-50"
+          >
+            {busy ? 'Working it out…' : 'Work out from ingredients'}
+          </button>
+        </div>
+        {note && <p className="text-xs text-ink-2">{note}</p>}
         <div className="grid grid-cols-4 gap-1.5">
           <input className={input} inputMode="decimal" placeholder="kcal" value={f.kcal} onChange={set('kcal')} />
           <input className={input} inputMode="decimal" placeholder="P g" value={f.protein} onChange={set('protein')} />
@@ -334,7 +414,8 @@ export function PlanTab() {
           pantry={pantry}
           today={today}
           onClose={() => setPicking(null)}
-          onPick={async (r) => {
+          onPick={async (r, isNew) => {
+            if (isNew) await saveRecipe(vault, r);
             await setSlot(picking.date, picking.meal, r.id);
             setPicking(null);
           }}

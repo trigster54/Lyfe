@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, Trash2 } from 'lucide-react';
-import { mealName, parseLine, resolveFood, resolveGeneric, scale, sum, unknown, type Resolved } from './meal';
+import { analyse, mealName, scale, sum, type Resolved } from './meal';
 import { newId, searchFoods, type Entry, type Meal } from './store';
 
 const input = 'w-full rounded-xl border border-line bg-surface-2 px-3 py-2 outline-none focus:border-food';
@@ -13,24 +13,9 @@ export function MealBuilder({ meal, onAdd }: { meal: Meal; onAdd: (e: Entry) => 
   const [busy, setBusy] = useState(false);
 
   async function work() {
-    const lines = text
-      .split('\n')
-      .map(parseLine)
-      .filter((l) => l !== null);
-    if (!lines.length) return;
+    if (!text.trim()) return;
     setBusy(true);
-    const out = await Promise.all(
-      lines.map(async (l) => {
-        const g = resolveGeneric(l);
-        if (g) return g;
-        try {
-          const [f] = await searchFoods(l.name);
-          return f ? resolveFood(l, f) : unknown(l);
-        } catch {
-          return unknown(l);
-        }
-      }),
-    );
+    const out = await analyse(text, searchFoods);
     setItems(out);
     setName(mealName(out.filter((i) => i.source !== 'unknown')));
     setBusy(false);

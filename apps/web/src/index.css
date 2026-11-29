@@ -146,7 +146,7 @@ body::before {
 .pt-safe-4 {
   padding-top: calc(env(safe-area-inset-top) + 1rem);
 }
- /* iOS home-screen apps with a translucent status bar size the page as if the status bar weren't there
+/* iOS home-screen apps with a translucent status bar size the page as if the status bar weren't there
    until the page is tall enough to scroll, so on short pages the fixed tab bar sits about one status bar
    too high. Making the document always at least that much taller keeps every page on the full screen. */
 html {
@@ -183,4 +183,21 @@ label :is(input, select, textarea) {
 .panel {
   background: rgb(255 255 255 / 0.055);
   border-radius: 16px;
+}
+
+/* While a form sheet is open it replaces the screen (see ui/Sheet.tsx); the screen stays mounted underneath. */
+#sheet-slot:not(:empty) + .page {
+  display: none;
+}
+/* iOS gives date inputs a fixed intrinsic width that can overflow their box. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.5rem;
+}
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
 }
